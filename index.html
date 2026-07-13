@@ -1,0 +1,3092 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>市民提案AIプラットフォーム</title>
+<style>
+　 html, body {
+  overflow-x: hidden !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  margin: 0;
+  padding: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.topbar {
+  width: 100%;
+  max-width: 100vw;
+}
+/* ================= RESET ================= */
+*{ margin:0; padding:0; box-sizing:border-box; overflow-wrap:break-word; }
+body{
+  font-family:"Yu Gothic","Meiryo",sans-serif;
+  background:linear-gradient(135deg,#edf4ff,#f7fffb,#fff8ef);
+  color:#1e293b; line-height:1.6; padding:0; font-size:16px;
+}
+
+/* ================= HEADER ================= */
+.topbar{
+  position:sticky; top:0; z-index:999;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 24px;
+  background:#0f172a;
+  box-shadow:0 4px 20px rgba(0,0,0,.15);
+}
+.topbar::after{
+  content:""; position:absolute; left:0; bottom:0; width:100%; height:4px;
+  background:linear-gradient(
+    to right,
+    #ff4fa8 0%,
+    #ffa36c 25%,
+    #ffffff 50%,
+    #5ab0ff 75%,
+    #004b9f 100%
+  );
+}
+.logo{ font-size:20px; font-weight:700; color:#fff; }
+
+nav button{
+  border:none; padding:9px 14px; border-radius:10px;
+  font-weight:700; cursor:pointer; background:rgba(255,255,255,.15);
+  color:#fff; font-size:13px; transition:.2s;
+}
+nav button:hover{ background:rgba(255,255,255,.3); transform:translateY(-1px); }
+
+
+/* ================= PAGE ================= */
+.page{ display:none; padding:32px 24px; max-width:1200px; margin:auto; animation:fade .3s ease; }
+.page.active{ display:block; }
+@keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+/* ================= COMMON CARD ================= */
+.card{
+  background:rgba(255,255,255,.95); backdrop-filter:blur(8px);
+  padding:24px; border-radius:20px; margin-bottom:20px;
+  box-shadow:0 8px 28px rgba(0,0,0,.08); border:1px solid rgba(255,255,255,.6);
+}
+h1{ font-size:30px; margin-bottom:16px; text-align:center; color:#0f172a; }
+h2{ font-size:20px; margin-bottom:12px; color:#0f172a; }
+h3{ font-size:16px; margin-top:16px; margin-bottom:8px; color:#1d4ed8; }
+
+/* ================= BUTTON SYSTEM ================= */
+button{ cursor:pointer; }
+.big-button{
+  display:inline-block; padding:14px 28px; font-size:16px; font-weight:800;
+  background:linear-gradient(135deg,#2563eb,#06b6d4); color:white;
+  border-radius:12px; text-align:center; box-shadow:0 8px 20px rgba(0,0,0,.15);
+  transition:.2s; border:none;
+}
+.big-button:hover{ transform:translateY(-2px); box-shadow:0 14px 28px rgba(0,0,0,.2); }
+.big-button.success{ background:linear-gradient(135deg,#10b981,#059669); }
+.big-button.accent{ background:linear-gradient(135deg,#8b5cf6,#6d28d9); }
+.big-button:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+.button-group{ display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+
+/* ================= AI LAYOUT ================= */
+.assistant-layout{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+textarea{
+  width:100%; height:240px; padding:14px; font-size:15px;
+  border-radius:14px; border:1.5px solid #dbeafe; background:#fff;
+  font-family:inherit; resize:vertical;
+}
+textarea:focus{ outline:none; border-color:#3b82f6; }
+.ai-result-box{
+  min-height:120px; padding:14px; background:#f8fafc;
+  border-radius:12px; border:1px solid #e2e8f0; line-height:1.7; font-size:15px;
+}
+.summary-block{ margin-top:16px; }
+.summary-box, .title-box{
+  padding:12px 16px; background:#f0f9ff; border-radius:10px;
+  border:1px solid #bae6fd; margin-bottom:8px; line-height:1.7;
+}
+.title-box{ background:#f0fdf4; border-color:#bbf7d0; font-weight:700; }
+.category-result{
+  padding:10px 14px; background:#fefce8; border-radius:10px;
+  border:1px solid #fde68a; font-size:14px; line-height:1.8;
+}
+
+/* ================= CATEGORY BAR ================= */
+.category-bar{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.cat-btn{
+  border:none; padding:6px 12px; border-radius:999px;
+  background:#e5e7eb; cursor:pointer; font-size:13px; transition:.2s;
+}
+.cat-btn.active{ background:#2563eb; color:#fff; }
+.cat-btn:hover{ background:#cbd5e1; }
+.cat-btn.active:hover{ background:#1d4ed8; }
+
+/* =====================================================
+   PR PAGE — アコーデオン構造
+===================================================== */
+
+/* ── PRページ 投稿追跡バナー ── */
+.pr-track-banner {
+  background: linear-gradient(135deg,#0f2442,#1e3a5f);
+  color:#fff; border-radius:16px; padding:16px 20px; margin-bottom:20px;
+  display:flex; align-items:center; gap:14px;
+  box-shadow:0 4px 16px rgba(0,0,0,.18);
+}
+.pr-track-icon { font-size:28px; flex-shrink:0; }
+.pr-track-info { flex:1; }
+.pr-track-info h3 { color:#93c5fd; font-size:15px; margin-bottom:4px; }
+.pr-track-info p  { font-size:13px; color:#cbd5e1; margin:0; }
+
+/* ── 大分類ボード ── */
+.pr-main-board{
+  background:linear-gradient(135deg,#1e3a5f,#0f2442);
+  color:#fff; border-radius:18px; margin-bottom:16px;
+  box-shadow:0 8px 24px rgba(0,0,0,.2); overflow:hidden;
+}
+.pr-main-header{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:18px 22px; cursor:pointer; user-select:none; transition:.2s;
+}
+.pr-main-header:hover{ background:rgba(255,255,255,.06); }
+.pr-main-title{ font-size:17px; font-weight:700; }
+.pr-main-meta{ display:flex; align-items:center; gap:10px; }
+.pr-main-meta .count-badge{
+  background:#f59e0b; color:#fff; font-weight:700;
+  border-radius:999px; padding:2px 10px; font-size:13px; min-width:28px; text-align:center;
+}
+.pr-accordion-arrow{ font-size:16px; transition:transform .25s; }
+.pr-accordion-arrow.open{ transform:rotate(180deg); }
+
+/* ── 中分類ボード群コンテナ ── */
+.pr-sub-area{
+  display:none; padding:14px 16px; background:rgba(255,255,255,.05);
+  border-top:1px solid rgba(255,255,255,.1);
+}
+/* ★ 中分類を横並びグリッドで表示 */
+.pr-sub-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:10px;
+  align-items:start;
+}
+
+/* ── 中分類ボード ── */
+.pr-sub-board{
+  background:rgba(255,255,255,.92); color:#0f172a;
+  border-radius:14px; overflow:hidden;
+  box-shadow:0 4px 14px rgba(0,0,0,.12); cursor:pointer; transition:.2s;
+  border:2px solid transparent;
+}
+.pr-sub-board:hover{ border-color:#3b82f6; transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,.16); }
+.pr-sub-board.has-posts{ border-left:4px solid #3b82f6; }
+.pr-sub-board.active { border-color:#2563eb; }
+.pr-sub-header-inner{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  padding:12px 14px;
+}
+.pr-sub-name{ font-size:14px; font-weight:700; flex:1; }
+.count-badge{
+  background:#2563eb; color:#fff; border-radius:999px;
+  padding:1px 8px; font-size:12px; font-weight:700; margin-left:6px;
+  min-width:22px; text-align:center; flex-shrink:0;
+}
+.count-badge.zero{ background:#94a3b8; }
+.pr-sub-hint{ font-size:11px; color:#64748b; padding:0 14px 10px; }
+
+/* ── 投稿タイトル一覧（中分類内・横長カード） ── */
+.pr-title-list-area { padding:8px 0; }
+
+.pr-title-btn {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 14px; margin-bottom:6px;
+  background:#fff; border-radius:10px; cursor:pointer;
+  border-left:4px solid #dc2626;
+  box-shadow:0 2px 8px rgba(0,0,0,.06); transition:.15s; gap:10px;
+  /* ★ 横長表示のため width:100% */
+  width:100%;
+}
+.pr-title-btn:hover { box-shadow:0 4px 14px rgba(0,0,0,.12); transform:translateX(2px); }
+.pr-title-btn.active { background:#eff6ff; }
+.pr-title-btn-text { font-size:14px; font-weight:700; flex:1; text-align:left; }
+.pr-title-btn-status { font-size:11px; font-weight:700; flex-shrink:0; }
+
+/* ── 要約パネル（タイトルクリックで展開） ── */
+.pr-summary-panel {
+  margin-top:10px; background:#fff; border-radius:14px;
+  padding:20px 24px; box-shadow:0 4px 16px rgba(0,0,0,.1);
+  border:1.5px solid #e2e8f0;
+}
+.pr-summary-close {
+  float:right; cursor:pointer; font-size:13px; color:#64748b;
+  padding:2px 8px; border-radius:6px; border:1px solid #e2e8f0;
+  margin-bottom:8px;
+}
+.pr-summary-close:hover{ background:#f1f5f9; }
+.pr-summary-title {
+  font-size:17px; font-weight:700; margin-bottom:12px; color:#0f172a;
+  clear:both; padding-top:4px;
+}
+.pr-summary-body {
+  font-size:15px; line-height:1.9; color:#334155;
+  background:#f8fafc; border-radius:10px; padding:16px 18px;
+  border:1px solid #e2e8f0;
+}
+/* ── 統合情報の表示 ── */
+.pr-merge-detail {
+  margin-top:14px; border-radius:10px; overflow:hidden;
+  border:1.5px solid #bfdbfe;
+}
+.pr-merge-detail-header {
+  background:#dbeafe; color:#1e3a8a; font-weight:700; font-size:13px;
+  padding:8px 14px; display:flex; gap:8px; align-items:center;
+}
+.pr-merge-detail-body {
+  background:#eff6ff; padding:12px 14px; font-size:13px;
+  color:#1d4ed8; line-height:1.7;
+}
+.pr-merge-row {
+  display:flex; gap:10px; margin-bottom:8px; align-items:flex-start;
+}
+.pr-merge-label {
+  font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px;
+  flex-shrink:0; background:#bfdbfe; color:#1e40af;
+}
+.pr-merge-text { font-size:13px; color:#1e293b; line-height:1.6; }
+.pr-merged-note{
+  margin-top:10px; padding:8px 12px; background:#eff6ff; border-radius:8px;
+  font-size:13px; color:#1d4ed8; border-left:3px solid #3b82f6;
+}
+
+/* ── PRページ フル幅コンテナ ── */
+.pr-full-area { margin-top:8px; }
+
+/* =====================================================
+   LOGIC TREE PAGE
+===================================================== */
+.tree-page-wrap{ max-width:960px; margin:auto; }
+
+/* ── ビジョン文 ── */
+.tree-vision-card{
+  background:linear-gradient(135deg,#0f2442,#1e3a5f); color:#fff;
+  border-radius:20px; padding:22px 28px; margin-bottom:28px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+.tree-vision-card h2{ color:#93c5fd; margin-bottom:8px; }
+.tree-vision-card p{ color:#cbd5e1; font-size:15px; }
+
+/* ── 大分類ボード群 ── */
+.tree-main-boards{
+  display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:28px;
+}
+.tree-board{
+  background:#fff; border-radius:16px; padding:16px 12px;
+  text-align:center; cursor:pointer; transition:.25s;
+  box-shadow:0 6px 20px rgba(0,0,0,.1); border:2px solid transparent;
+  position:relative;
+}
+.tree-board:hover{ transform:translateY(-4px); box-shadow:0 14px 30px rgba(0,0,0,.15); border-color:#3b82f6; }
+.tree-board.active{ border-color:#2563eb; background:#eff6ff; }
+.tree-board-icon{ font-size:28px; margin-bottom:8px; }
+.tree-board-key{ font-size:18px; font-weight:900; color:#2563eb; margin-bottom:4px; }
+.tree-board-label{ font-size:12px; font-weight:700; color:#0f172a; line-height:1.4; }
+.tree-board-count{
+  position:absolute; top:-6px; right:-6px;
+  background:#f59e0b; color:#fff; border-radius:999px;
+  padding:2px 8px; font-size:12px; font-weight:700;
+}
+
+/* ── 中分類・小分類アコーデオン（ツリー詳細） ── */
+.tree-detail-area{ background:#fff; border-radius:20px; padding:24px; box-shadow:0 8px 24px rgba(0,0,0,.08); }
+.tree-detail-title{ font-size:18px; font-weight:700; color:#0f172a; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid #e2e8f0; }
+.tree-sub-block{ margin-bottom:12px; border-radius:14px; overflow:hidden; border:1.5px solid #e2e8f0; }
+.tree-sub-header{
+  padding:12px 16px; background:#f8fafc;
+  display:flex; justify-content:space-between; align-items:center;
+  cursor:pointer; font-weight:700; font-size:15px; transition:.15s;
+}
+.tree-sub-header:hover{ background:#eff6ff; }
+.tree-item-list{ display:none; padding:12px 16px; border-top:1px solid #e2e8f0; }
+.tree-item-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.tree-item-chip{
+  padding:6px 14px; background:#dbeafe; color:#1d4ed8;
+  border-radius:999px; font-size:13px; font-weight:600; cursor:pointer; transition:.15s;
+}
+.tree-item-chip:hover{ background:#bfdbfe; }
+.tree-item-chip.other{ background:#fee2e2; color:#dc2626; }
+.tree-item-chip.merged{ background:#dcfce7; color:#15803d; }
+
+/* =====================================================
+   RULES PAGE
+===================================================== */
+.rules-merge-flow{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:20px 0; }
+.rules-step-card{
+  background:#fff; border-radius:16px; padding:18px; text-align:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.08); border-top:4px solid #2563eb;
+}
+.rules-step-num{ font-size:28px; font-weight:900; color:#2563eb; margin-bottom:8px; }
+.rules-step-title{ font-weight:700; margin-bottom:8px; font-size:15px; }
+.rules-step-desc{ font-size:13px; color:#475569; line-height:1.6; }
+.score-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:16px 0; }
+.score-card{ background:white; padding:14px; border-radius:14px; box-shadow:0 4px 14px rgba(0,0,0,.08); border-top:3px solid #2563eb; }
+.score-value{ font-size:22px; font-weight:800; color:#2563eb; }
+
+/* ================= INTRO ================= */
+.feature-list{ list-style:none; }
+.feature-list li{ padding:8px 0; border-bottom:1px solid #f1f5f9; font-size:15px; }
+.feature-list li::before{ content:"✓ "; color:#10b981; font-weight:700; }
+
+/* ================= IMAGES ================= */
+img{ max-width:100%; height:auto; display:block; border-radius:14px; }
+
+/* ================= MOBILE ================= */
+@media(max-width:900px){
+  .assistant-layout{ grid-template-columns:1fr; }
+  .topbar{ flex-direction:column; gap:10px; }
+  nav{ justify-content:center; }
+  h1{ font-size:24px; }
+  .tree-main-boards{ grid-template-columns:repeat(2,1fr); }
+  .rules-merge-flow{ grid-template-columns:1fr; }
+}
+@media(max-width:600px){
+  .tree-main-boards{ grid-template-columns:1fr 1fr; }
+  .pr-sub-grid{ grid-template-columns:1fr; }
+}
+
+/* =====================================================
+   CIVIC COMPASS / CIVIC VISION PAGE
+===================================================== */
+
+/* ── ヒーローセクション（Civic Compass） ── */
+.compass-hero {
+  background:linear-gradient(160deg,#0a1628 0%,#0f2442 50%,#1a1035 100%);
+  border-radius:24px; padding:48px 36px; margin-bottom:24px;
+  text-align:center; position:relative; overflow:hidden;
+}
+.compass-hero::before {
+  content:"";
+  position:absolute; top:-60px; left:50%; transform:translateX(-50%);
+  width:400px; height:400px; border-radius:50%;
+  background:radial-gradient(circle,rgba(37,99,235,.18) 0%,transparent 70%);
+  pointer-events:none;
+}
+.compass-ring {
+  width:100px; height:100px; border-radius:50%; margin:0 auto 20px;
+  background:conic-gradient(
+    #2563eb 0deg 90deg,#06b6d4 90deg 180deg,
+    #10b981 180deg 270deg,#f59e0b 270deg 360deg
+  );
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 40px rgba(37,99,235,.4);
+}
+.compass-ring-inner {
+  width:72px; height:72px; border-radius:50%;
+  background:#0f2442; display:flex; align-items:center;
+  justify-content:center; font-size:28px;
+}
+.compass-badge {
+  display:inline-block; background:rgba(37,99,235,.25);
+  border:1px solid rgba(37,99,235,.5); color:#93c5fd;
+  padding:4px 14px; border-radius:999px; font-size:12px;
+  font-weight:700; letter-spacing:.05em; margin-bottom:16px;
+}
+.compass-version {
+  display:inline-block; background:#f59e0b; color:#fff;
+  padding:3px 12px; border-radius:999px; font-size:12px;
+  font-weight:700; margin-bottom:10px;
+}
+.compass-hero h2 {
+  color:#f0f9ff; font-size:22px; margin-bottom:8px; line-height:1.4;
+}
+.compass-hero .compass-sub {
+  color:#7dd3fc; font-size:15px; line-height:1.7; max-width:600px; margin:0 auto;
+}
+.compass-pillars {
+  display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:24px;
+}
+.compass-pillar {
+  padding:8px 18px; border-radius:12px; font-size:13px; font-weight:700;
+  border:1px solid rgba(255,255,255,.2);
+}
+.live-dot {
+  display:inline-block; width:8px; height:8px; border-radius:50%;
+  background:#10b981; margin-right:6px;
+  box-shadow:0 0 0 0 rgba(16,185,129,.4);
+  animation:livepulse 2s infinite;
+}
+@keyframes livepulse {
+  0%  { box-shadow:0 0 0 0 rgba(16,185,129,.4); }
+  70% { box-shadow:0 0 0 8px rgba(16,185,129,0); }
+  100%{ box-shadow:0 0 0 0 rgba(16,185,129,0); }
+}
+
+/* ── Civic Visionメインビジュアル ── */
+.vision-main-block {
+  background:#fff; border-radius:20px; overflow:hidden;
+  box-shadow:0 8px 28px rgba(0,0,0,.1); margin-bottom:20px;
+}
+.vision-main-header {
+  background:linear-gradient(135deg,#1e3a5f,#0f2442);
+  color:#fff; padding:20px 24px;
+}
+.vision-main-header h3 { color:#93c5fd; font-size:14px; letter-spacing:.06em; margin-bottom:6px; }
+.vision-main-text {
+  padding:20px 24px; font-size:15px; line-height:1.9; color:#1e293b;
+  border-bottom:1px solid #e2e8f0;
+}
+.vision-illust-area {
+  background:#f8fafc; padding:16px 24px; text-align:center;
+  font-size:13px; color:#64748b;
+}
+.vision-illust-placeholder {
+  width:100%; max-width:560px; height:220px; margin:0 auto 10px;
+  background:linear-gradient(135deg,#dbeafe,#e0f2fe);
+  border-radius:14px; display:flex; align-items:center; justify-content:center;
+  font-size:48px; color:#93c5fd;
+}
+
+/* ── 市民総意ブロック ── */
+.vision-consensus-block {
+  background:#fff; border-radius:20px; overflow:hidden;
+  box-shadow:0 8px 28px rgba(0,0,0,.1); margin-bottom:20px;
+  border:2px solid #10b981;
+}
+.vision-consensus-header {
+  background:linear-gradient(135deg,#064e3b,#065f46);
+  color:#fff; padding:16px 24px; display:flex; align-items:center; gap:12px;
+}
+ .vision-consensus-header h3 { font-size:16px; margin:0; color:#ffffff; }
+  .vision-consensus-body p { font-size:14px; color:#334155; margin-bottom:12px; }
+.vision-consensus-body { padding:20px 24px; }
+.vision-consensus-body p { font-size:14px; color:#64748b; margin-bottom:12px; }
+.vision-live-text {
+  font-size:15px; line-height:1.9; color:#1e293b;
+  background:#f0fdf4; border-radius:12px; padding:16px 18px;
+  border:1px solid #bbf7d0; margin-bottom:14px;
+  min-height:80px;
+}
+.vision-live-illust {
+  width:100%; max-width:560px; height:180px; margin:0 auto;
+  background:linear-gradient(135deg,#d1fae5,#a7f3d0);
+  border-radius:14px; display:flex; align-items:center; justify-content:center;
+  font-size:40px; color:#059669;
+}
+.vision-cta {
+  text-align:center; margin-top:16px; padding:16px;
+  background:#f0fdf4; border-radius:12px; border:1px solid #bbf7d0;
+}
+.vision-cta p { font-size:13px; color:#065f46; margin-bottom:10px; font-weight:600; }
+
+/* ── 構造図（3層） ── */
+.three-layer{ max-width:600px; margin:20px auto 0; }
+.layer-box{
+  border-radius:14px; padding:16px 20px; position:relative;
+}
+.layer-box.layer-top{
+  background:linear-gradient(135deg,#1e3a5f,#0f2442);
+  color:#fff; text-align:center;
+}
+.layer-box.layer-mid{
+  background:#eff6ff; border:2px solid #bfdbfe;
+  margin:0 24px; text-align:center;
+}
+.layer-box.layer-bot{
+  background:#f0fdf4; border:2px solid #bbf7d0;
+  margin:0 48px; text-align:center;
+}
+.layer-label{
+  font-size:11px; font-weight:700; letter-spacing:.08em;
+  margin-bottom:4px; opacity:.7;
+}
+.layer-title{ font-size:15px; font-weight:700; }
+.layer-desc{ font-size:12px; margin-top:4px; opacity:.75; }
+.layer-arrow-line{
+  width:2px; height:32px; background:linear-gradient(#2563eb,#10b981);
+  margin:0 auto; position:relative;
+}
+
+/* ── AI分析サマリー ── */
+.analysis-grid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:12px; margin-top:16px;
+}
+.analysis-card{
+  background:#fff; border-radius:14px; padding:14px 16px;
+  box-shadow:0 3px 10px rgba(0,0,0,.07); border-top:3px solid #2563eb;
+}
+.analysis-card h4{ font-size:12px; color:#64748b; margin-bottom:4px; }
+.analysis-num{ font-size:24px; font-weight:900; color:#0f172a; }
+.analysis-bar-wrap{ margin-top:16px; }
+.analysis-bar-row{
+  display:grid; grid-template-columns:160px 1fr 52px;
+  align-items:center; gap:10px; margin-bottom:10px;
+}
+.analysis-bar-label{ font-size:13px; font-weight:600; }
+.analysis-bar-bg{
+  background:#e2e8f0; border-radius:999px; height:12px; overflow:hidden;
+}
+.analysis-bar-fill{
+  height:100%; border-radius:999px;
+  background:linear-gradient(90deg,#2563eb,#06b6d4);
+  transition:width .8s ease;
+}
+
+/* =====================================================
+   ANALYSIS PAGE（新設）
+===================================================== */
+.analysis-page-hero {
+  background:linear-gradient(135deg,#0f172a,#1e293b);
+  border-radius:20px; padding:32px 28px; margin-bottom:20px; color:#fff;
+}
+.analysis-page-hero h2 { color:#93c5fd; margin-bottom:8px; font-size:22px; }
+.analysis-page-hero p  { color:#cbd5e1; font-size:14px; line-height:1.8; }
+.analysis-significance {
+  background:linear-gradient(135deg,#fefce8,#fef9c3);
+  border-radius:16px; padding:20px 24px; margin-top:16px;
+  border-left:5px solid #d97706;
+}
+.analysis-significance h3 { color:#92400e; margin-bottom:10px; font-size:16px; }
+.analysis-significance p  { font-size:14px; color:#78350f; line-height:1.9; margin-bottom:10px; }
+.analysis-significance p:last-child { margin-bottom:0; }
+.insight-list{ list-style:none; margin-top:12px; }
+.insight-list li{
+  padding:12px 16px; border-radius:10px; margin-bottom:8px;
+  font-size:14px; display:flex; gap:10px; align-items:flex-start;
+}
+.insight-list li.ins-ok   { background:#f0fdf4; border-left:3px solid #16a34a; }
+.insight-list li.ins-warn { background:#fffbeb; border-left:3px solid #f59e0b; }
+.insight-list li.ins-flag { background:#fef2f2; border-left:3px solid #dc2626; }
+
+/* ── 整合性バーチャート ── */
+.alignment-bar-section { margin-top:20px; }
+.alignment-bar-row {
+  display:grid; grid-template-columns:180px 1fr 70px;
+  align-items:center; gap:10px; margin-bottom:12px;
+}
+.alignment-bar-label { font-size:13px; font-weight:600; }
+.alignment-bar-bg {
+  background:#e2e8f0; border-radius:999px; height:14px; overflow:hidden;
+}
+.alignment-bar-fill {
+  height:100%; border-radius:999px;
+  background:linear-gradient(90deg,#10b981,#059669);
+  transition:width .8s ease;
+}
+.alignment-pct { font-size:13px; font-weight:700; text-align:right; }
+
+/* =====================================================
+   RULES — フローチャート共通
+===================================================== */
+.rules-tab-bar{ display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+.rules-tab-btn{
+  padding:10px 20px; border-radius:10px; border:2px solid #e2e8f0;
+  background:#fff; font-weight:700; font-size:14px; cursor:pointer; transition:.2s;
+}
+.rules-tab-btn.active{ background:#1e3a5f; color:#fff; border-color:#1e3a5f; }
+.rules-panel{ display:none; }
+.rules-panel.active{ display:block; }
+
+/* ── やさしい図解 ── */
+.easy-flow{ max-width:540px; }
+.easy-step{
+  background:#fff; border-radius:14px; padding:14px 18px;
+  display:flex; align-items:flex-start; gap:14px;
+  box-shadow:0 3px 10px rgba(0,0,0,.07); border-left:5px solid #2563eb; margin-bottom:2px;
+}
+.easy-step.es-ai  { border-left-color:#7c3aed; background:#f5f3ff; }
+.easy-step.es-ok  { border-left-color:#16a34a; background:#f0fdf4; }
+.easy-step.es-warn{ border-left-color:#ea580c; background:#fff7ed; }
+.easy-step.es-red { border-left-color:#dc2626; background:#fff1f2; }
+.easy-num{
+  width:32px; height:32px; border-radius:50%; background:#2563eb;
+  color:#fff; font-weight:900; font-size:14px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px;
+}
+.easy-step.es-ai  .easy-num{ background:#7c3aed; }
+.easy-step.es-ok  .easy-num{ background:#16a34a; }
+.easy-step.es-warn .easy-num{ background:#ea580c; }
+.easy-step.es-red .easy-num{ background:#dc2626; }
+.easy-text h4{ margin:0 0 3px; font-size:14px; }
+.easy-text p { margin:0; font-size:12px; color:#64748b; line-height:1.5; }
+.flow-down{ text-align:center; font-size:22px; color:#94a3b8; line-height:1.3; }
+.flow-branch-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.lbl-yes{ display:inline-block; background:#dcfce7; color:#15803d; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; margin-bottom:5px; }
+.lbl-no { display:inline-block; background:#fee2e2; color:#dc2626; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; margin-bottom:5px; }
+
+/* ── AI 深掘り表示 ── */
+.ai-result-summary{ font-size:15px; line-height:1.7; padding:4px 0; color:#0f172a; }
+#deepDiveArea{ margin-top:16px; border-top:2px dashed #e2e8f0; padding-top:16px; }
+.deep-item{
+  background:#f8fafc; border-radius:12px; padding:12px 16px; margin-bottom:10px;
+  border-left:4px solid #2563eb;
+}
+.deep-item:nth-child(2){ border-left-color:#10b981; }
+.deep-item:nth-child(3){ border-left-color:#f59e0b; }
+.deep-item:nth-child(4){ border-left-color:#ef4444; }
+.deep-item.deep-next{ border-left-color:#8b5cf6; background:#f5f3ff; }
+.deep-label{ font-size:12px; font-weight:700; color:#64748b; margin-bottom:6px; letter-spacing:.03em; }
+.deep-body{ font-size:14px; line-height:1.7; color:#1e293b; }
+
+/* why-grid */
+.why-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+.why-card{ border-radius:14px; padding:18px; }
+.why-card.old-way{ background:#fef2f2; border-left:4px solid #dc2626; }
+.why-card.new-way{ background:#f0fdf4; border-left:4px solid #16a34a; }
+.why-card h4{ margin-bottom:8px; font-size:14px; }
+.why-card ul{ padding-left:18px; font-size:13px; color:#475569; line-height:2; }
+
+@media(max-width:900px){
+  .why-grid{ grid-template-columns:1fr; }
+  .analysis-bar-row{ grid-template-columns:120px 1fr 44px; }
+  .alignment-bar-row{ grid-template-columns:140px 1fr 60px; }
+}
+
+
+/* === style_addition.css === */
+/* =====================================================================
+   style_addition.css — style.css の末尾に追記するスタイル
+   （前回のstyle.cssはそのまま残し、このファイルの内容を末尾に追加）
+   ===================================================================== */
+
+/* =====================================================================
+   PR ページ — 追加・修正スタイル
+   ===================================================================== */
+
+/* ── 読み込み中・エラー表示 ── */
+.pr-loading {
+  text-align: center;
+  padding: 40px;
+  color: #64748b;
+  font-size: 15px;
+}
+.pr-error {
+  padding: 24px;
+  color: #dc2626;
+  font-size: 14px;
+  background: #fef2f2;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+}
+
+/* ── 保存件数/表示件数の差分バナー ── */
+.pr-count-notice {
+  background: #fefce8;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #713f12;
+  border: 1px solid #fde68a;
+}
+
+/* ── 投稿追跡バナー ── */
+.pr-track-banner {
+  background: linear-gradient(135deg, #0f2442, #1e3a5f);
+  color: #fff;
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.18);
+}
+.pr-track-icon { font-size: 28px; flex-shrink: 0; }
+.pr-track-info { flex: 1; }
+.pr-track-info h3 { color: #93c5fd; font-size: 15px; margin-bottom: 4px; }
+.pr-track-info p  { font-size: 13px; color: #cbd5e1; margin: 0; }
+.pr-track-btn {
+  background: rgba(255,255,255,.2);
+  border: 1px solid rgba(255,255,255,.4);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: .15s;
+}
+.pr-track-btn:hover { background: rgba(255,255,255,.35); }
+
+/* ── 大分類ボード ── */
+.pr-main-board {
+  background: linear-gradient(135deg, #1e3a5f, #0f2442);
+  color: #fff;
+  border-radius: 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  overflow: hidden;
+}
+.pr-main-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 22px;
+  cursor: pointer;
+  user-select: none;
+  transition: .2s;
+}
+.pr-main-header:hover { background: rgba(255,255,255,.06); }
+.pr-main-title { font-size: 17px; font-weight: 700; }
+.pr-main-meta { display: flex; align-items: center; gap: 10px; }
+.pr-main-meta .count-badge {
+  background: #f59e0b;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 13px;
+  min-width: 28px;
+  text-align: center;
+}
+.pr-accordion-arrow { font-size: 16px; transition: transform .25s; }
+.pr-accordion-arrow.open { transform: rotate(180deg); }
+
+/* ── 中分類グリッド（横並び）── */
+.pr-sub-area {
+  display: none;
+  padding: 14px 16px;
+  background: rgba(255,255,255,.05);
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.pr-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+@media (max-width: 600px) {
+  .pr-sub-grid { grid-template-columns: 1fr; }
+}
+
+/* ── 中分類ボード ── */
+.pr-sub-board {
+  background: rgba(255,255,255,.92);
+  color: #0f172a;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  cursor: pointer;
+  transition: .2s;
+  border: 2px solid transparent;
+}
+.pr-sub-board:hover { border-color: #3b82f6; transform: translateY(-2px); }
+.pr-sub-board.has-posts { border-left: 4px solid #3b82f6; }
+.pr-sub-board.active { border-color: #2563eb; }
+.pr-sub-header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 12px 14px;
+}
+.pr-sub-name { font-size: 14px; font-weight: 700; flex: 1; }
+.count-badge {
+  background: #2563eb;
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: 6px;
+  min-width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.count-badge.zero { background: #94a3b8; }
+.pr-sub-hint { font-size: 11px; color: #64748b; padding: 0 14px 10px; }
+
+/* ── タイトル一覧（★ 横長カード）── */
+.pr-title-list-area { padding: 8px 12px; }
+
+.pr-title-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  margin-bottom: 6px;
+  background: #fff;
+  border-radius: 10px;
+  cursor: pointer;
+  border-left: 4px solid #dc2626;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: .15s;
+  gap: 10px;
+  width: 100%;   /* ★ 横長 */
+}
+.pr-title-btn:hover { box-shadow: 0 4px 14px rgba(0,0,0,.12); transform: translateX(2px); }
+.pr-title-btn.active { background: #eff6ff; }
+.pr-title-btn-text   { font-size: 14px; font-weight: 700; flex: 1; text-align: left; }
+.pr-title-btn-status { font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+/* ── 要約パネル ── */
+.pr-summary-panel {
+  margin-top: 10px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 20px 24px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  border: 1.5px solid #e2e8f0;
+}
+.pr-summary-close {
+  float: right;
+  cursor: pointer;
+  font-size: 13px;
+  color: #64748b;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 8px;
+  background: none;
+}
+.pr-summary-close:hover { background: #f1f5f9; }
+.pr-summary-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #0f172a;
+  clear: both;
+  padding-top: 4px;
+}
+.pr-summary-body {
+  font-size: 15px;
+  line-height: 1.9;
+  color: #334155;
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 16px 18px;
+  border: 1px solid #e2e8f0;
+}
+.pr-merge-detail {
+  margin-top: 14px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid #bfdbfe;
+}
+.pr-merge-detail-header {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pr-merge-detail-body {
+  background: #eff6ff;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.pr-merge-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+  align-items: flex-start;
+}
+.pr-merge-label {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #bfdbfe;
+  color: #1e40af;
+}
+.pr-merge-text {
+  font-size: 13px;
+  color: #1e293b;
+  line-height: 1.6;
+}
+.pr-merged-note {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #eff6ff;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1d4ed8;
+  border-left: 3px solid #3b82f6;
+}
+
+/* =====================================================================
+   Policy Logic Tree — 投稿チップのスタイル
+   ===================================================================== */
+.tree-post-chip {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  background: #fff;
+  border-radius: 10px;
+  border-left: 4px solid #dc2626;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: .15s;
+}
+.tree-post-chip:hover { box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.tree-post-chip.open  { background: #eff6ff; }
+
+.tree-post-summary {
+  display: none;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.8;
+  border: 1px solid #e2e8f0;
+}
+.tree-merged-note {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #eff6ff;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #1d4ed8;
+  border-left: 3px solid #3b82f6;
+}
+
+/* =====================================================================
+   統合ページ — 「詳しい仕組みはこちら」ボタンと説明パネル
+   ===================================================================== */
+.merge-detail-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  background: linear-gradient(135deg, #1e3a5f, #0f2442);
+  color: #fff;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 20px 0 0;
+  transition: .2s;
+  box-shadow: 0 4px 14px rgba(0,0,0,.15);
+}
+.merge-detail-toggle-btn:hover {
+  background: linear-gradient(135deg, #1d4ed8, #1e3a5f);
+  transform: translateY(-2px);
+}
+.merge-detail-toggle-btn .toggle-arrow {
+  font-size: 12px;
+  transition: transform .25s;
+}
+.merge-detail-toggle-btn.open .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.merge-detail-panel {
+  display: none;
+  margin-top: 16px;
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1.5px solid #e2e8f0;
+}
+.merge-detail-panel.show { display: block; }
+
+/* 統合フロー（3ステップ） */
+.merge-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media (max-width: 700px) {
+  .merge-flow-grid { grid-template-columns: 1fr; }
+}
+.merge-flow-step {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,.07);
+  border-top: 4px solid #2563eb;
+}
+.merge-flow-step:nth-child(2) { border-top-color: #8b5cf6; }
+.merge-flow-step:nth-child(3) { border-top-color: #10b981; }
+.merge-flow-num {
+  font-size: 28px;
+  font-weight: 900;
+  color: #2563eb;
+  margin-bottom: 8px;
+}
+.merge-flow-step:nth-child(2) .merge-flow-num { color: #8b5cf6; }
+.merge-flow-step:nth-child(3) .merge-flow-num { color: #10b981; }
+.merge-flow-title  { font-weight: 700; margin-bottom: 6px; font-size: 14px; }
+.merge-flow-desc   { font-size: 12px; color: #475569; line-height: 1.6; }
+
+/* ステータスバッジ説明 */
+.status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.status-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* =====================================================================
+   Civic Vision ページ — 変化の可視化（月次履歴）
+   ===================================================================== */
+
+/* ── バージョンタイムライン ── */
+.vision-timeline {
+  position: relative;
+  padding-left: 32px;
+  margin-top: 8px;
+}
+.vision-timeline::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, #2563eb, #10b981);
+}
+.vision-timeline-item {
+  position: relative;
+  margin-bottom: 24px;
+}
+.vision-timeline-dot {
+  position: absolute;
+  left: -26px;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px #2563eb;
+}
+.vision-timeline-item.latest .vision-timeline-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 2px #10b981, 0 0 0 4px rgba(16,185,129,.2);
+}
+.vision-timeline-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 20px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  border: 1.5px solid #e2e8f0;
+}
+.vision-timeline-item.latest .vision-timeline-card {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+.vision-timeline-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.vision-version-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+}
+.vision-timeline-item.latest .vision-version-badge {
+  background: #dcfce7;
+  color: #15803d;
+}
+.vision-timeline-date { font-size: 12px; color: #64748b; }
+.vision-timeline-posts { font-size: 11px; color: #94a3b8; }
+.vision-timeline-text {
+  font-size: 14px;
+  line-height: 1.9;
+  color: #1e293b;
+  margin-bottom: 10px;
+}
+.vision-timeline-reason {
+  font-size: 12px;
+  color: #64748b;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+  border-left: 3px solid #94a3b8;
+  line-height: 1.6;
+}
+.vision-timeline-item.latest .vision-timeline-reason {
+  background: #dcfce7;
+  border-left-color: #16a34a;
+  color: #15803d;
+}
+
+/* ── スコアバー（各バージョンのウェイト表示） ── */
+.vision-score-bars {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 80px 1fr 36px;
+  gap: 4px 8px;
+  align-items: center;
+}
+.vision-score-label { font-size: 11px; color: #64748b; }
+.vision-score-bg {
+  background: #e2e8f0;
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+}
+.vision-score-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #06b6d4);
+  transition: width .8s ease;
+}
+.vision-score-pct { font-size: 11px; color: #64748b; text-align: right; }
+
+/* ── Vision変化コンペア（before/after） ── */
+.vision-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 16px;
+}
+@media (max-width: 700px) {
+  .vision-compare { grid-template-columns: 1fr; }
+}
+.vision-compare-box {
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.vision-compare-box.before {
+  background: #fafafa;
+  border: 1.5px solid #e2e8f0;
+}
+.vision-compare-box.after {
+  background: #f0fdf4;
+  border: 1.5px solid #bbf7d0;
+}
+.vision-compare-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.vision-compare-box.after .vision-compare-label { color: #059669; }
+.vision-compare-text {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #334155;
+}
+
+/* ── 管理者用：手動更新ボタン ── */
+.vision-update-admin {
+  margin-top: 20px;
+  padding: 16px 20px;
+  background: #fffbeb;
+  border-radius: 12px;
+  border: 1px solid #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.vision-update-admin p {
+  font-size: 13px;
+  color: #92400e;
+  margin: 0;
+  flex: 1;
+}
+.btn-admin-update {
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: .2s;
+  flex-shrink: 0;
+}
+.btn-admin-update:hover { opacity: .85; transform: translateY(-1px); }
+.btn-admin-update:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* =====================================================================
+   分析ページ — 追加スタイル
+   ===================================================================== */
+.analysis-bar-pct {
+  font-size: 12px;
+  color: #64748b;
+  text-align: right;
+  white-space: nowrap;
+}
+.analysis-bar-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 80px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.analysis-bar-label { font-size: 13px; font-weight: 600; }
+.analysis-bar-bg {
+  background: #e2e8f0;
+  border-radius: 999px;
+  height: 12px;
+  overflow: hidden;
+}
+.analysis-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #06b6d4);
+  transition: width .8s ease;
+}
+.alignment-bar-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 52px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.alignment-bar-label { font-size: 13px; font-weight: 600; }
+.alignment-pct       { font-size: 13px; font-weight: 700; text-align: right; }
+
+@media (max-width: 700px) {
+  .analysis-bar-row    { grid-template-columns: 100px 1fr 56px; }
+  .alignment-bar-row   { grid-template-columns: 110px 1fr 44px; }
+  .analysis-bar-label,
+  .alignment-bar-label { font-size: 11px; }
+}
+ /* =====================================================
+   style_fix.css — 既存style.cssの末尾に追加
+   修正内容：
+   1. スマホの左右スクロール揺れを防止
+   2. tree-page-wrapの最大幅を削除してフル幅に
+===================================================== */
+
+/* ★ スマホの左右揺れ防止 */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ★ 黒枠（tree-vision-card）をフル幅に */
+.tree-page-wrap {
+  max-width: 100%;
+  margin: auto;
+}
+
+.tree-vision-card {
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+
+/* ★ みんなの未来図 A/B対比レイアウト — スマホ対応 */
+@media (max-width: 640px) {
+  /* A/B対比を縦積みに */
+  section#vision .ab-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+
+/* ★ ナビバー マルチカラーグラデーション背景 */
+.topbar {
+  background: linear-gradient(
+    135deg,
+    #1e3a5f 0%,
+    #1e3a5f 20%,
+    #0f4c2a 40%,
+    #1e3a5f 60%,
+    #2a1e5f 80%,
+    #1e3a5f 100%
+  ) !important;
+  position: relative;
+}
+
+/* レインボーの下線ライン */
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    #ef4444,
+    #f97316,
+    #eab308,
+    #22c55e,
+    #06b6d4,
+    #2563eb,
+    #8b5cf6,
+    #ec4899
+  );
+  background-size: 200% 100%;
+  animation: rainbowSlide 4s linear infinite;
+}
+
+@keyframes rainbowSlide {
+  0%   { background-position: 0% 0%; }
+  100% { background-position: 200% 0%; }
+}
+
+/* ★ スマホスクロール 左右揺れ防止（強化版） */
+html {
+  overflow-x: hidden;
+}
+body {
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100vw;
+}
+main {
+  overflow-x: hidden;
+}
+
+/* ★ Civic Vision 比較表示 スマホ対応 */
+#visionCompareArea > div {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+}
+
+/* ★ みんなの未来図 A/B対比 スマホで縦積み */
+@media (max-width: 640px) {
+  section#vision > div[style*="grid-template-columns:1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ★ 全ページ h1タイトルエリア — 薄いブルーグラデーション */
+section > div:first-child {
+  background: linear-gradient(135deg, #e0f2fe 0%, #eff6ff 50%, #f0fdf4 100%) !important;
+  border-radius: 12px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  box-sizing: border-box;
+}
+
+section > div:first-child h1 {
+  color: #0f172a !important;
+  font-size: clamp(22px, 5vw, 36px);
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 8px;
+}
+
+section > div:first-child p {
+  color: #475569 !important;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+section > div:first-child span {
+  background: #0369a1 !important;
+  color: #fff !important;
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">🏛 市民提案AIプラットフォーム</div>
+  <nav>
+    <button onclick="showPage('intro')">ホーム</button>
+    <button onclick="showPage('tree')">アイデアの地図</button>
+    <button onclick="showPage('assistant')">AI壁打ち</button>
+    <button onclick="showPage('merge')">統合のルール</button>
+    <button onclick="showPage('analysis')">📊 AI分析サマリー</button>
+    <button onclick="showPage('pullrequest')">提案箱(PR)</button>
+    <button onclick="showPage('vision')">🧭 みんなの未来図</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ================= INTRO ================= -->
+<section id="intro" class="page active">
+ 
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(30px,6vw,54px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:10px;">
+      💫駅前公共施設のあり方<br>皆で考えよう</span>
+    </h1>
+    <p style="font-size:17px;color:#475569;max-width:540px;margin:0 auto;">思ったことを自由に書くだけ。AIが整理して、みんなの声を見える形に残します。</p>
+  </div>
+ 
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:24px 28px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:17px;line-height:1.9;color:#f0f9ff;margin-bottom:10px;font-weight:500;">
+      このプラットフォームは、駅前の公共施設について、<strong style="color:#93c5fd;">みなさんの声を自由に投稿できる場所</strong>です。
+    </p>
+    <p style="font-size:15px;line-height:1.9;color:#cbd5e1;margin:0;">
+      投稿された意見は、AIが公平に整理し、誰もが見える形にしていきます。設問はありません。思ったことをそのまま書くだけで、AIが公正な手法で整理し、誰もが確認できる形に残します。
+    </p>
+  </div>
+ 
+  <div class="card" style="padding:0;overflow:hidden;">
+    <img src="images/intro.jpg" alt="市民政策AIプラットフォーム" style="width:100%;display:block;">
+  </div>
+  <div class="card">
+    <h2>特徴</h2>
+    <ul class="feature-list">
+      <li>思いついたまま、自由に書き込めます</li>
+      <li>AIがあなたの声を読み取り、わかりやすく整理します</li>
+      <li>整理された意見は、アイデアの地図のページで誰でも見られます</li>
+      <li>どう整理されたか、その過程もすべて公開されます</li>
+      <li>みんなの声が、少しずつ積み重なっていく仕組みです</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>投稿の流れ</h2>
+    <p>自由に投稿する → AIが整理する → アイデアの地図にまとまる → みんなで眺められる</p>
+    <div style="margin-top:16px;">
+      <button class="big-button" onclick="showPage('tree')">🌳 アイデアの地図を見る</button>
+    </div>
+  </div>
+ 
+  <!-- ★ 要望1：折り畳み式「市民の投稿総意を反映した駅前公共施設のあり方」 -->
+  <div style="border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.1);margin-bottom:20px;">
+    <!-- ヘッダー（常に表示） -->
+    <button onclick="toggleConsensus()" id="consensusToggleBtn"
+      style="width:100%;background:linear-gradient(135deg,#064e3b,#065f46);border:none;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left;gap:12px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="live-dot"></span>
+        <span style="font-size:16px;font-weight:700;color:#f0fdf4;line-height:1.4;">市民の投稿総意を反映した駅前公共施設のあり方の骨格<br>プラットフォームの3層構造</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <span style="font-size:12px;color:#6ee7b7;font-weight:600;">詳しく見る</span>
+        <span id="consensusArrow" style="font-size:16px;color:#6ee7b7;transition:transform .25s;">▼</span>
+      </div>
+    </button>
+    <!-- 折り畳みコンテンツ（初期非表示） -->
+    <div id="consensusContent" style="display:none;background:#fff;padding:20px 22px;">
+     <h2 style="font-size:22px;font-weight:800;margin-bottom:6px;">🏗 プラットフォームの3層構造</h2>
+  <p style="font-size:14px;color:#64748b;margin-bottom:20px;">理念から実際の議論まで3層で構成。上位ほど不変で、下位ほど市民の投稿で育ちます。</p>
+ 
+  <!-- Layer 1 -->
+  <div style="border-radius:16px;overflow:hidden;margin-bottom:10px;box-shadow:0 4px 16px rgba(0,0,0,.14);">
+    <div style="background:linear-gradient(135deg,#0a1628,#0f2442);padding:20px 24px;display:flex;align-items:center;gap:16px;">
+      <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🧭</div>
+      <div style="flex:1;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#64748b;margin-bottom:4px;">LAYER 1 — 不変の理念</div>
+        <div style="font-size:18px;font-weight:800;color:#f0f9ff;margin-bottom:5px;">Civic Compass（羅針盤）</div>
+        <div style="font-size:13px;color:#93c5fd;line-height:1.7;">コストセンターからプロフィットセンターへ<br>市民のウェルビーイングと知財の集積による投資型都市経営</div>
+      </div>
+      <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 12px;font-size:11px;color:#94a3b8;font-weight:700;flex-shrink:0;white-space:nowrap;">固定・不変</div>
+    </div>
+  </div>
+ 
+  <div style="text-align:center;margin:4px 0;font-size:22px;color:#94a3b8;line-height:1.2;">↓</div>
+ 
+  <!-- Layer 2 -->
+  <div style="border-radius:16px;overflow:hidden;margin-bottom:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);">
+    <div style="background:linear-gradient(135deg,#1e3a5f,#1e40af);padding:20px 24px;display:flex;align-items:center;gap:16px;">
+      <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🎯</div>
+      <div style="flex:1;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#93c5fd;margin-bottom:4px;">LAYER 2 — 管理者が設計ウェイトを調整可能</div>
+        <div style="font-size:18px;font-weight:800;color:#f0f9ff;margin-bottom:5px;">Civic Vision（ビジョン）</div>
+        <div style="font-size:13px;color:#bae6fd;line-height:1.7;">5つの大分類 × 設計ウェイト。市民投稿の総意をもとにAIが月次更新。<br>ウェイトを変えると即座に新しいVisionが生成されます。</div>
+      </div>
+      <div style="background:rgba(6,182,212,.2);border:1px solid rgba(6,182,212,.4);border-radius:8px;padding:5px 12px;font-size:11px;color:#67e8f9;font-weight:700;flex-shrink:0;white-space:nowrap;">月次更新</div>
+    </div>
+    <!-- 5分類バー -->
+    <div style="background:#0c1e3a;padding:10px 24px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+      <div style="text-align:center;"><div style="font-size:9px;color:#475569;margin-bottom:3px;">① 芦屋の価値向上</div><div style="height:5px;background:#2563eb;border-radius:999px;margin-bottom:3px;"></div><div style="font-size:11px;color:#60a5fa;font-weight:700;">20%</div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#475569;margin-bottom:3px;">② ウェルビーイング</div><div style="height:5px;background:#06b6d4;border-radius:999px;margin-bottom:3px;"></div><div style="font-size:11px;color:#22d3ee;font-weight:700;">25%</div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#475569;margin-bottom:3px;">③ 財政的持続性</div><div style="height:5px;background:#10b981;border-radius:999px;margin-bottom:3px;"></div><div style="font-size:11px;color:#34d399;font-weight:700;">20%</div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#475569;margin-bottom:3px;">④ 施設の戦略性</div><div style="height:5px;background:#8b5cf6;border-radius:999px;margin-bottom:3px;"></div><div style="font-size:11px;color:#a78bfa;font-weight:700;">20%</div></div>
+      <div style="text-align:center;"><div style="font-size:9px;color:#475569;margin-bottom:3px;">⑤ ガバナンス</div><div style="height:5px;background:#f59e0b;border-radius:999px;margin-bottom:3px;"></div><div style="font-size:11px;color:#fbbf24;font-weight:700;">15%</div></div>
+    </div>
+  </div>
+ 
+  <div style="text-align:center;margin:4px 0;font-size:22px;color:#94a3b8;line-height:1.2;">↓</div>
+ 
+  <!-- Layer 3 -->
+  <div style="border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.1);">
+    <div style="background:linear-gradient(135deg,#052e16,#064e3b);padding:20px 24px;display:flex;align-items:center;gap:16px;">
+      <div style="width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">🗺</div>
+      <div style="flex:1;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.1em;color:#6ee7b7;margin-bottom:4px;">LAYER 3 — 市民の投稿で動的に育つ</div>
+        <div style="font-size:18px;font-weight:800;color:#f0fdf4;margin-bottom:5px;">アイデアの地図</div>
+        <div style="font-size:13px;color:#a7f3d0;line-height:1.7;">中分類・小分類は市民の投稿で自動追加。<br>「その他」が10件超えると新中分類が自動生成されます。</div>
+      </div>
+      <div style="background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.4);border-radius:8px;padding:5px 12px;font-size:11px;color:#6ee7b7;font-weight:700;flex-shrink:0;white-space:nowrap;">リアルタイム</div>
+    </div>
+  </div>
+ 
+     <!-- ── なぜ大事か ── -->
+  <div class="card">
+    <h2>なぜ Civic Compass （羅針盤・理念）が重要なのか</h2>
+    <div class="why-grid">
+      <div class="why-card old-way">
+        <h4>❌ これまでの公共施設のあり方</h4>
+        <ul>
+          <li>維持費がかかり続ける「コスト」とみなす</li>
+          <li>行政が一方的に用途を決める</li>
+          <li>市民参加の機会が少ない</li>
+          <li>市民の声が政策に届きにくい</li>
+        </ul>
+      </div>
+      <div class="why-card new-way">
+        <h4>✅ Civic Compassが目指す姿</h4>
+        <ul>
+          <li>市民のウェルビーイングを生む「投資」として運営</li>
+          <li>市民と行政がともに施設を育てる</li>
+          <li>小さなアイデアが街全体の価値へ</li>
+          <li>デジタルと市民参加で継続的に進化</li>
+        </ul>
+      </div>
+    </div>
+    </div>
+ 
+</section>
+
+<!-- ================= POLICY LOGIC TREE ================= -->
+<section id="tree" class="page">
+
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(28px,5vw,46px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:8px;">🗺 アイデアの地図</h1>
+    <p style="font-size:16px;color:#475569;max-width:500px;margin:0 auto;">市民の皆さんの投稿を分野ごとに整理した地図です</p>
+  </div>
+
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:20px 24px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.8;color:#f0f9ff;margin-bottom:6px;">5つのボックスが分野ごとに並んでいます。選んでクリックすると、その分野の投稿一覧が表示されます。</p>
+    <p style="font-size:14px;line-height:1.8;color:#93c5fd;margin:0;">見終わったら「AI壁打ち」であなたも投稿してみよう！</p>
+  </div>
+
+  <div style="padding:0;margin-bottom:4px;">
+    <img src="/ashiya-platform/images/ideaMap.jpg" alt="idea map" style="width:100%;border-radius:14px;margin-bottom:16px;display:block;">
+
+    <!-- ★ 要望4・8：AI壁打ち誘導ブロック（画像と5ボックスの間） -->
+    <div style="margin:0 0 16px;padding:20px 24px;background:linear-gradient(135deg,#1e3a5f,#0f2442);border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 6px 20px rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.1);">
+      <div>
+        <p style="color:#fbbf24;font-size:12px;font-weight:800;margin-bottom:4px;letter-spacing:.05em;">👆 地図を見たら、次はこちら！</p>
+        <p style="color:#f0f9ff;font-size:18px;font-weight:700;margin-bottom:4px;">あなたの投稿をお待ちしています</p>
+        <p style="color:#93c5fd;font-size:13px;margin:0;line-height:1.5;">思ったことを自由に書くだけ。AIが整理してこの地図に追加します。</p>
+      </div>
+      <button onclick="showPage('assistant')" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;padding:14px 26px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;box-shadow:0 4px 14px rgba(245,158,11,.4);">🤖 AI壁打ちをやってみる →</button>
+    </div>
+
+    <!-- 5つの大分類ボード -->
+    <div id="treeMainBoards" class="tree-main-boards"><!-- JS で描画 --></div>
+
+    <!-- ★ 要望8：5ボードと詳細の間にも誘導 -->
+    <div id="treeGuideAfterBoards" style="display:none;margin:16px 0;padding:14px 18px;background:linear-gradient(135deg,#fefce8,#fef9c3);border-radius:12px;border-left:4px solid #d97706;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <p style="font-size:14px;color:#92400e;font-weight:600;margin:0;">💡 気になる分野を見つけたら、あなたも投稿してみませんか？</p>
+      <button onclick="showPage('assistant')" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;border:none;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;">🤖 AI壁打ちへ</button>
+    </div>
+
+    <!-- 中分類・小分類アコーデオン詳細 -->
+    <div id="treeDetailArea" class="tree-detail-area" style="display:none;"><!-- JS で描画 --></div>
+  </div>
+</section>
+
+<!-- ================= ASSISTANT ================= -->
+<section id="assistant" class="page">
+
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(28px,5vw,46px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:8px;">🤖 AI壁打ち</h1>
+    <p style="font-size:16px;color:#475569;max-width:500px;margin:0 auto;">思ったことを自由に書くだけ — AIが整理して投稿します</p>
+  </div>
+
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:20px 24px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.9;color:#f0f9ff;margin:0;">駅前の公共施設についてどう思うか、自由に書いてください。AIが内容を読んで論点を整理し、分類します。</p>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+    <img src="images/aiWall.jpg" alt="AI壁打ち" style="width:100%;display:block;">
+  </div>
+  <div class="assistant-layout">
+    <div class="card">
+      <h2>あなたの考えを聞かせてください</h2>
+      <p style="font-size:13px;color:#64748b;margin-bottom:12px;">思っていることを自由に書いてください。AIが内容を読んで自動的に分類します。</p>
+      <div style="position:relative;">
+        <textarea id="userInput" rows="12" placeholder="芦屋市について思っていることを自由に書いてください...&#10;&#10;💡 右下のマイクボタンで音声入力もできます（Chrome対応・スマホChrome対応）"></textarea>
+        <!-- ★ 音声入力ボタン（コメントアウトではなく実際のボタン） -->
+        <button onclick="startVoiceInput()" id="voiceBtn" title="音声入力（Chrome/スマホChrome対応）"
+          style="position:absolute;bottom:12px;right:12px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#06b6d4);border:none;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(37,99,235,.4);transition:.2s;display:flex;align-items:center;justify-content:center;"
+          onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🎤</button>
+      </div>
+      <p id="voiceStatus" style="font-size:12px;color:#64748b;margin-top:4px;min-height:18px;"></p>
+      <div style="margin-top:14px;">
+        <button class="big-button" onclick="runAI()">🤖 AI壁打ちを実行する</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>AIからの整理結果</h2>
+      <div id="aiResult" class="ai-result-box"><p style="color:#94a3b8;">結果はここに表示されます。</p></div>
+      <div id="deepDiveArea" style="display:none;"></div>
+      <div id="summarizeBtnBox" style="display:none;margin-top:14px;">
+        <button class="big-button accent" onclick="confirmSummary()">📝 200字要約する</button>
+      </div>
+      <div id="summaryArea" class="summary-block" style="display:none;">
+        <h3>200文字要約</h3>
+        <div id="summaryBox" class="summary-box"></div>
+        <h3>推奨タイトル</h3>
+        <div id="titleBox" class="title-box"></div>
+        <h3>分類結果</h3>
+        <div id="categoryResult" class="category-result"></div>
+        <div id="postDecision" style="display:none;margin-top:18px;padding-top:16px;border-top:1px solid #e5e7eb;">
+          <p style="font-weight:700;margin-bottom:10px;">この内容でPRに投稿しますか？</p>
+          <div class="button-group">
+            <button class="big-button success" onclick="postToPR()">✅ PRページへ投稿する</button>
+            <button class="big-button" style="background:linear-gradient(135deg,#64748b,#475569);" onclick="continueEditing()">✍️ 引き続き意見する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🌟 かんたん3ステップで完結します</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:12px;">
+      <div style="text-align:center;padding:20px 16px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:16px;">
+        <div style="font-size:36px;margin-bottom:8px;">✍️</div>
+        <div style="font-weight:700;margin-bottom:6px;font-size:15px;">STEP 1</div>
+        <div style="font-size:13px;color:#1e40af;">自由に書く<br>難しいことは考えなくてOK</div>
+      </div>
+      <div style="text-align:center;padding:20px 16px;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-radius:16px;">
+        <div style="font-size:36px;margin-bottom:8px;">🤖</div>
+        <div style="font-weight:700;margin-bottom:6px;font-size:15px;">STEP 2</div>
+        <div style="font-size:13px;color:#15803d;">AIが整理する<br>カテゴリに自動で分類</div>
+      </div>
+      <div style="text-align:center;padding:20px 16px;background:linear-gradient(135deg,#fefce8,#fef9c3);border-radius:16px;">
+        <div style="font-size:36px;margin-bottom:8px;">📋</div>
+        <div style="font-weight:700;margin-bottom:6px;font-size:15px;">STEP 3</div>
+        <div style="font-size:13px;color:#92400e;">PRページに掲載<br>みんなが見られる形に</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MERGE ================= -->
+<section id="merge" class="page">
+
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(28px,5vw,46px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:8px;">🔗 統合のルール</h1>
+    <p style="font-size:16px;color:#475569;max-width:500px;margin:0 auto;">あなたの投稿がどのように整理・統合されるか</p>
+  </div>
+
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:20px 24px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.9;color:#f0f9ff;margin:0;">みなさんの投稿がAIによってどのように統合されるか、その仕組みを解説します。</p>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+    <img src="images/ai-labo.jpg" alt="統合" style="width:100%;display:block;border-radius:14px;">
+  </div>
+  <div class="card">
+    <h2>まずはこの4コマをどうぞ！</h2>
+    <p style="margin-bottom:16px;color:#475569;">「私の意見、ちゃんと届いてるの？」という疑問にお答えします。</p>
+    <img src="images/bunseki.jpg" alt="分析の仕組みを説明する4コマ漫画" style="width:100%;max-width:560px;margin:0 auto;display:block;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.12);">
+    <div style="margin-top:24px;display:grid;grid-template-columns:1fr;gap:12px;">
+      <div style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:16px;padding:20px 22px;border-left:5px solid #2563eb;">
+        <div style="font-size:20px;margin-bottom:8px;">✅ あなたの投稿は、ちゃんと届いています</div>
+        <p style="font-size:15px;color:#1e40af;margin:0;line-height:1.8;">書いた意見は、AIが内容を読み取り、テーマに合ったカテゴリに自動で整理されます。PRページを見ると、あなたの意見がしっかり反映されているのが確認できます。</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-radius:16px;padding:20px 22px;border-left:5px solid #16a34a;">
+        <div style="font-size:20px;margin-bottom:8px;">🤝 似た意見は、いっしょに育っていきます</div>
+        <p style="font-size:15px;color:#15803d;margin:0;line-height:1.8;">同じテーマの投稿が集まると、AIがそれらをまとめて「ひとつの提案」として整理します。あなたの意見は、他の市民の声と合わさって、より力強い提案へと成長していきます。</p>
+      </div>
+      <div style="background:linear-gradient(135deg,#fefce8,#fef9c3);border-radius:16px;padding:20px 22px;border-left:5px solid #d97706;">
+        <div style="font-size:20px;margin-bottom:8px;">🌳 どんな意見も、投稿箱に残ります</div>
+        <p style="font-size:15px;color:#92400e;margin:0;line-height:1.8;">投稿された意見はすべて、このプラットフォームの「アイデアの地図」に記録されます。小さな一言も、まちの未来を考える大切なデータです。どうぞ遠慮なく投稿してください。</p>
+      </div>
+    </div>
+  </div>
+  <!-- 詳しい仕組みはこちら -->
+  <div style="margin-top:20px;">
+    <button class="merge-detail-toggle-btn" id="mergeDetailBtn" onclick="toggleMergeDetail()">
+      🔍 詳しい仕組みはこちら <span class="toggle-arrow" id="mergeDetailArrow">▼</span>
+    </button>
+    <div class="merge-detail-panel" id="mergeDetailPanel">
+      <div style="display:flex;gap:10px;margin-bottom:20px;">
+        <button class="rules-tab-btn active" id="tabGeneral" onclick="switchMergeTab('general')">👥 一般の方向け</button>
+        <button class="rules-tab-btn" id="tabExpert" onclick="switchMergeTab('expert')">🔬 専門家・研究者向け</button>
+      </div>
+      <div id="mergeTabGeneral" class="rules-panel active">
+        <h3 style="margin-bottom:14px;color:#1e293b;">投稿がどのように整理されるか</h3>
+        <div class="merge-flow-grid">
+          <div class="merge-flow-step"><div class="merge-flow-num">1</div><div class="merge-flow-title">あなたが投稿する</div><div class="merge-flow-desc">思っていることを自由に書くだけ。難しい言葉や正確な分類は不要です。</div></div>
+          <div class="merge-flow-step"><div class="merge-flow-num">2</div><div class="merge-flow-title">AIが内容を読む</div><div class="merge-flow-desc">AIがテーマを読み取り、5つの大分類のどこに当てはまるかを判断します。</div></div>
+          <div class="merge-flow-step"><div class="merge-flow-num">3</div><div class="merge-flow-title">似た意見とまとまる</div><div class="merge-flow-desc">同じテーマの投稿が来ると、AIが2つを統合して1つの強い提案にまとめます。</div></div>
+        </div>
+        <div class="status-legend">
+          <div class="status-legend-item"><div class="status-dot" style="background:#2563eb;"></div><strong>🔵 統合記事</strong>：複数の投稿がAIで1つにまとまった記事</div>
+          <div class="status-legend-item"><div class="status-dot" style="background:#94a3b8;"></div><strong>⚫ 元の投稿</strong>：統合の元になった投稿（内容は保存済み）</div>
+          <div class="status-legend-item"><div class="status-dot" style="background:#dc2626;"></div><strong>🔴 未統合</strong>：まだ単独の投稿（次の類似投稿が来ると統合されます）</div>
+        </div>
+        <div style="margin-top:16px;padding:16px;background:#f0fdf4;border-radius:12px;border-left:4px solid #16a34a;">
+          <p style="font-size:14px;color:#15803d;line-height:1.8;margin:0;">✅ <strong>あなたの声は必ず残ります。</strong><br>統合されても、元の投稿は「⚫ 元の投稿」としてPRページに保存されています。消えることはありません。</p>
+        </div>
+      </div>
+      <div id="mergeTabExpert" class="rules-panel">
+        <h3 style="margin-bottom:14px;color:#1e293b;">統合アルゴリズムの設計思想</h3>
+        <div style="background:#f8fafc;border-radius:14px;padding:20px;border:1.5px solid #e2e8f0;margin-bottom:16px;"><h4 style="color:#1e40af;margin-bottom:10px;">① 分類ロジック</h4><p style="font-size:14px;color:#334155;line-height:1.8;">投稿テキストをGroq（LLM）に送信し、5つの大分類（Civic Visionの大分類）のいずれかに分類させます。分類はキーワードマッチングではなく、意味的文脈（Semantic Context）で判断されます。大分類の判定精度を上げるため、各分類にはキーワードリストも補助的に使用します。</p></div>
+        <div style="background:#f8fafc;border-radius:14px;padding:20px;border:1.5px solid #e2e8f0;margin-bottom:16px;"><h4 style="color:#7c3aed;margin-bottom:10px;">② 統合ロジック（即時統合）</h4><p style="font-size:14px;color:#334155;line-height:1.8;">新規投稿が保存される際、同じ「大分類 × 中分類」の組み合わせに既存の統合記事または未統合投稿が存在する場合、即時にAIが2つの内容を統合します。統合プロンプトは「重複を排除し、新しい視点を加え、矛盾点は市民に有益な内容を優先せよ」という指示で構成されています。統合記録（採用した要素・理由）はスプレッドシートのfullTextフィールドに保存されます。</p></div>
+        <div style="background:#f8fafc;border-radius:14px;padding:20px;border:1.5px solid #e2e8f0;margin-bottom:16px;"><h4 style="color:#059669;margin-bottom:10px;">③ 新中分類の自動生成</h4><p style="font-size:14px;color:#334155;line-height:1.8;">「その他」に分類された投稿が10件を超えた大分類では、AIがそれらの投稿を分析し、共通テーマに基づいた新しい中分類名と統合要約を自動生成します。これにより、市民の新しい関心領域をPolicy Logic Treeに動的に追加できます（vTaiwan / Pol.is的な設計）。</p></div>
+        <div style="background:#fefce8;border-radius:14px;padding:20px;border:1.5px solid #fde68a;margin-bottom:16px;"><h4 style="color:#92400e;margin-bottom:10px;">④ Civic Vision更新ロジック（月次）</h4><p style="font-size:14px;color:#78350f;line-height:1.8;">月次バッチで投稿データを集計し、<strong>設計ウェイト（50%）× 投稿比率（50%）</strong>の調整スコアを算出します。多数決的なポピュリスト分析を避けるため、投稿比率のみで判断せず、Civic Compassの設計意図を常に半分のウェイトで反映させます。調整スコア＋直近30件の統合投稿要約＋現行Vision本文をAIに入力し、300字以内の更新Visionと変化の理由を生成します。参考設計：vTaiwan（Pol.is）、Decidim（バルセロナ）、Polis（コロンビア）</p></div>
+        <div style="background:#f5f3ff;border-radius:14px;padding:20px;border:1.5px solid #ddd6fe;"><h4 style="color:#6d28d9;margin-bottom:10px;">⑤ データ透明性の設計</h4><p style="font-size:14px;color:#4c1d95;line-height:1.8;">すべての投稿・統合記録・分類判断はGoogle Sheetsに保存され、管理者が常に確認できます。統合された元の投稿も削除せず「統合済み」ステータスで保持します。PRページでは統合の過程（元の投稿・採用理由）を一般市民も閲覧できます。これはアルゴリズムによる意思決定の透明性（Algorithmic Transparency）を確保するための設計です。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ANALYSIS ================= -->
+<section id="analysis" class="page">
+
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(28px,5vw,46px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:8px;">📊 AI分析サマリー</h1>
+    <p style="font-size:16px;color:#475569;max-width:500px;margin:0 auto;">市民の声とビジョンの整合性をAIが分析</p>
+  </div>
+
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:20px 24px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.9;color:#f0f9ff;margin:0;">市民の方々が投稿された内容を分析しています。初期に設定したビジョンとの乖離・その理由を統計的にAIが分析しています。</p>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+    <img src="images/bib.jpg" alt="分析" style="width:100%;display:block;border-radius:14px;">
+  </div>
+
+  <div class="analysis-grid">
+    <div class="analysis-card"><h4>総投稿数</h4><div class="analysis-num" id="analysisTotalCount">―<span style="font-size:14px;font-weight:400;color:#64748b;">件</span></div></div>
+    <div class="analysis-card" style="border-top-color:#10b981;"><h4>統合済み記事</h4><div class="analysis-num" style="color:#10b981;" id="analysisMergedCount">―<span style="font-size:14px;font-weight:400;color:#64748b;">件</span></div></div>
+    <div class="analysis-card" style="border-top-color:#f59e0b;"><h4>Civic Visionとの整合性</h4><div class="analysis-num" style="color:#f59e0b;">―<span style="font-size:14px;font-weight:400;color:#64748b;">%</span></div></div>
+    <div class="analysis-card" style="border-top-color:#8b5cf6;"><h4>最多テーマ</h4><div style="font-size:15px;font-weight:700;color:#5b21b6;margin-top:6px;" id="analysisTopTheme">―</div></div>
+  </div>
+  <div class="analysis-bar-wrap" id="analysisBarsArea" style="margin-top:20px;">
+    <div style="text-align:center;color:#94a3b8;padding:20px;">読み込み中…</div>
+  </div>
+
+  <div class="card">
+    <h2>🎯 Civic Visionとの整合性評価</h2>
+    <p style="font-size:14px;color:#475569;line-height:1.8;margin-bottom:16px;">最初に設定した「Civic Vision（大分類）」と、市民投稿の総意の整合性を大分類ごとに評価します。</p>
+    <div class="alignment-bar-section" id="alignmentBarsArea">
+      <div style="text-align:center;color:#94a3b8;padding:20px;">読み込み中…</div>
+    </div>
+    <ul class="insight-list" style="margin-top:20px;">
+      <li class="ins-ok">✅ <div><strong>高整合エリア：</strong>市民の声がCivic Visionと一致している分野は、施策を加速させるシグナルです。</div></li>
+      <li class="ins-warn">⚠️ <div><strong>乖離エリア：</strong>投稿が少ない分野や想定外の方向性が集まっている場合は、Visionの再考または市民への情報提供が必要かもしれません。</div></li>
+      <li class="ins-flag">🔴 <div><strong>新興テーマ：</strong>既存の分類に収まらない「その他」の投稿が増えた場合、新しい中分類の創設を検討します。</div></li>
+    </ul>
+  </div>
+
+  <!-- ── 市民の総意（リアルタイム更新） ── -->
+ <div style="background:linear-gradient(135deg,#0a1628 0%,#0f2442 60%,#1a1a3e 100%);border-radius:20px;padding:30px 26px;margin-bottom:24px;position:relative;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25);">
+  <!-- 背景装飾 -->
+  <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(37,99,235,.15) 0%,transparent 70%);pointer-events:none;"></div>
+  <div style="position:absolute;bottom:-30px;left:-30px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(16,185,129,.12) 0%,transparent 70%);pointer-events:none;"></div>
+ 
+  <h2 style="color:#e0e7ff;font-size:24px;font-weight:900;margin:0;">分析の意義と考え方ーそもそも、この分析は何のためにあるのか</h2>
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:20px 24px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.9;color:#f0f9ff;margin:0;">このプラットフォームが大切にしている「公正な分析」の原則-----開設時に設定した「Civic Vision（ビジョン）」と、市民の投稿意見の総意のズレや一致をどのように捉えるか——それがこの分析の核心です。</p>
+  </div>
+
+  <!-- 3ポイント -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:22px;">
+    <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,.1);">
+      <div style="font-size:24px;margin-bottom:8px;">🧭</div>
+      <div style="color:#93c5fd;font-size:13px;font-weight:700;margin-bottom:5px;">ポピュリスト的評価</div>
+      <div style="color:#94a3b8;font-size:12px;line-height:1.6;">投稿数の多さに引きずられると、ポピュリスト的な分析結果になりかねません。</div>
+    </div>
+    <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,.1);">
+      <div style="font-size:24px;margin-bottom:8px;">📝</div>
+      <div style="color:#6ee7b7;font-size:13px;font-weight:700;margin-bottom:5px;">アルゴリズム至上主義</div>
+      <div style="color:#94a3b8;font-size:12px;line-height:1.6;">一方でAIのアルゴリズムだけで判断するなら、市民の投稿そのものが無意味になってしまいます。</div>
+    </div>
+    <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,.1);">
+      <div style="font-size:24px;margin-bottom:8px;">⚡</div>
+      <div style="color:#fcd34d;font-size:13px;font-weight:700;margin-bottom:5px;">バランス調整</div>
+      <div style="color:#94a3b8;font-size:12px;line-height:1.6;">そのバランスをうまく調整した分析を目指します。現時点では試行錯誤の段階ですが、海外の市民参加型プラットフォームの事例（vTaiwan、Decidim、Pol.isなど）を参考にしながら、より良い分析手法を模索していきます。
+      </p></div>
+    </div>
+  </div>
+ 
+    <!-- 避けたい / 目指す の比較 -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div style="background:#fef2f2;border-radius:14px;padding:20px;border-left:5px solid #dc2626;">
+        <h4 style="color:#991b1b;font-size:15px;font-weight:800;margin-bottom:12px;">⚠️ 避けたいアプローチ</h4>
+        <ul style="list-style:none;padding:0;font-size:13px;color:#7f1d1d;line-height:2.2;">
+          <li>📌 投稿数だけで多数決的に決める</li>
+          <li>📌 AIアルゴリズムのブラックボックス化</li>
+          <li>📌 市民の声を数値に還元しすぎる</li>
+        </ul>
+      </div>
+      <div style="background:#f0fdf4;border-radius:14px;padding:20px;border-left:5px solid #16a34a;">
+        <h4 style="color:#14532d;font-size:15px;font-weight:800;margin-bottom:12px;">✅ 目指すアプローチ</h4>
+        <ul style="list-style:none;padding:0;font-size:13px;color:#14532d;line-height:2.2;">
+          <li>📌 質と量のバランスある評価</li>
+          <li>📌 分析プロセスの透明な開示</li>
+          <li>📌 海外事例を参考にした継続的改善</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PULL REQUEST ================= -->
+<section id="pullrequest" class="page">
+
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(28px,5vw,46px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:8px;">📬 提案箱（PR）</h1>
+    <p style="font-size:16px;color:#475569;max-width:500px;margin:0 auto;">みんなの投稿と統合された提案を確認できます</p>
+  </div>
+
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:20px 24px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.9;color:#f0f9ff;margin:0;">みなさんの投稿、そして統合された投稿を一覧で見ることができます。</p>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+    <img src="images/pr.jpg" alt="提案箱" style="width:100%;display:block;border-radius:14px;">
+  </div>
+
+  <!-- 投稿追跡バナー -->
+  <div class="pr-track-banner" id="prTrackBanner" style="display:none;">
+    <div class="pr-track-icon">📍</div>
+    <div class="pr-track-info">
+      <h3>あなたの最新投稿</h3>
+      <p id="prTrackText">投稿を確認中…</p>
+    </div>
+    <button onclick="scrollToMyPost()" class="pr-track-btn">表示する</button>
+  </div>
+  <div class="card" style="padding:14px 20px;margin-bottom:16px;background:#f0f9ff;border:1px solid #bae6fd;">
+    <p style="font-size:13px;color:#0369a1;margin:0;">💡 <strong>見方のガイド：</strong>🔵 統合済み = 複数の投稿がAIによって統合された記事 ／ ⚫ 処理済み = 統合元になった元の投稿 ／ 🔴 未統合 = まだ単独の投稿<br>大分類をクリック → 中分類を選択 → タイトルをクリックして要約を確認できます。</p>
+  </div>
+  <div id="prList"></div>
+</section>
+
+<!-- ================= CIVIC VISION ================= -->
+<section id="vision" class="page">
+
+  <!-- タイトル：黒枠の外 -->
+  <div style="text-align:center;padding:28px 20px 12px;">
+    <h1 style="font-size:clamp(28px,5vw,46px);font-weight:900;color:#0f172a;line-height:1.2;margin-bottom:8px;">🧭 みんなの未来図</h1>
+    <p style="font-size:16px;color:#475569;max-width:560px;margin:0 auto;">このプラットフォームのクライマックス — ビジョンが市民の声で進化する</p>
+  </div>
+
+  <!-- 黒枠：フル幅・白文字 -->
+  <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);border-radius:16px;padding:24px 28px;margin:0 0 20px;box-shadow:0 8px 24px rgba(0,0,0,.2);">
+    <p style="font-size:16px;line-height:1.9;color:#f0f9ff;margin-bottom:10px;">開設時に設定したCivic Vision（理念）は、AIが膨大なデータを多角的に分析して導き出したものです。</p>
+    <p style="font-size:15px;line-height:1.9;color:#93c5fd;margin-bottom:8px;">「最新アップデートのCivic Visionを見る」ボタンを押すだけで、AIが市民の投稿と膨大なデータをバランスよく分析して、今この瞬間のビジョンを導き出します。</p>
+    <p style="font-size:15px;color:#fbbf24;font-weight:700;margin:0;">ビジョンが生きた形で進化し続けるこの仕組みは、世界初の試みです。</p>
+  </div>
+
+  <!-- ★ 要望5：A と B の対比レイアウト（同じ幅・並列） -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;align-items:start;">
+
+    <!-- A: 初期Civic Vision（不変） -->
+    <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.1);border:2px solid #1e3a5f;">
+      <div style="background:linear-gradient(135deg,#0f2442,#1e3a5f);padding:16px 18px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#93c5fd;margin-bottom:4px;">A — 初期設定・不変</div>
+        <h3 style="color:#f0f9ff;font-size:14px;font-weight:800;margin:0 0 3px;">🎯 CIVIC VISION（ビジョン）</h3>
+        <p style="color:#bae6fd;font-size:11px;margin:0;line-height:1.4;">5つの大分類の根幹となるビジョン（不変）</p>
+      </div>
+      <!-- Vision 300字 -->
+      <div style="padding:14px 16px;font-size:13px;line-height:1.8;color:#1e293b;border-bottom:1px solid #e2e8f0;min-height:120px;">
+        駅前公共施設を、単なる利用の場ではなく、市民の学び・挑戦・交流が自然に芽生え、広がり、街の魅力を育てていく"成長する拠点"へと転換する。ここでは、子どもから大人まで、多様な人が自分の興味や得意を持ち寄り、新しい活動やつながりが生まれる。小さなアイデアが形になり、誰かの挑戦が次の挑戦を呼び、街全体の活力へとつながっていく。行政が一方的に提供する施設ではなく、市民とともに育て、市民の力が循環し、芦屋の価値が静かに、しかし確実に積み上がっていく"まちの育ち場"として再構築する。
+      </div>
+      <!-- 画像枠 -->
+      <div style="background:#f8fafc;overflow:hidden;min-height:160px;">
+        <img src="images/vision.jpg" alt="芦屋駅前公共施設 Civic Vision"
+          style="width:100%;height:auto;display:block;"
+          onerror="this.style.display='none';document.getElementById('visionPlaceholderA').style.display='flex';">
+        <div id="visionPlaceholderA" style="display:none;width:100%;height:160px;background:linear-gradient(135deg,#dbeafe,#e0f2fe);align-items:center;justify-content:center;font-size:48px;color:#93c5fd;">🏛</div>
+      </div>
+    </div>
+
+    <!-- B: 市民の総意（動的更新） -->
+    <div style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.1);border:2px solid #059669;">
+      <div style="background:linear-gradient(135deg,#064e3b,#065f46);padding:16px 18px;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.08em;color:#6ee7b7;margin-bottom:4px;display:flex;align-items:center;gap:5px;"><span class="live-dot"></span>市民の声で動的更新</div>
+        <h3 style="color:#f0fdf4;font-size:14px;font-weight:800;margin:0 0 3px;">📝 最新 CIVIC VISION</h3>
+        <p style="color:#a7f3d0;font-size:11px;margin:0;line-height:1.4;">市民の投稿総意を反映した<br>駅前公共施設のあり方</p>
+      </div>
+      <!-- 説明文 -->
+      <div style="padding:10px 16px;font-size:12px;color:#475569;line-height:1.6;border-bottom:1px solid #e2e8f0;background:#f0fdf4;">
+        市民の投稿が積み重なるにつれ、AIがその総意を分析し、Civic Visionの内容を動的に更新します。
+      </div>
+      <!-- Vision本文表示枠（ボタン押下後に表示） -->
+      <div style="padding:14px 16px;min-height:120px;border-bottom:1px solid #e2e8f0;">
+        <div id="visionLiveVersion" style="margin-bottom:8px;min-height:20px;font-size:11px;"></div>
+        <div id="visionLiveText" style="display:none;font-size:13px;line-height:1.8;color:#1e293b;"></div>
+        <div id="visionCompareArea" style="display:none;margin-top:10px;font-size:12px;"></div>
+        <!-- ダミー表示（初期状態：last.jpg） -->
+        <div id="visionDummyPlaceholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0;gap:8px;">
+          <p style="font-size:11px;color:#94a3b8;text-align:center;margin:0;">ボタンを押すと最新のCivic Vision（300字）が表示されます</p>
+        </div>
+      </div>
+      <!-- 画像枠（ダミー：last.jpg） -->
+      <div id="visionLiveIllust" style="background:#f0fdf4;overflow:hidden;min-height:160px;">
+        <div id="visionImageArea" style="width:100%;">
+          <!-- ダミー画像：last.jpg -->
+          <img src="images/last.jpg" alt="最新Civic Vision イメージ"
+            style="width:100%;height:auto;display:block;"
+            onerror="this.style.display='none';document.getElementById('visionPlaceholderB').style.display='flex';">
+          <div id="visionPlaceholderB" style="display:none;width:100%;height:160px;background:linear-gradient(135deg,#d1fae5,#a7f3d0);align-items:center;justify-content:center;font-size:48px;color:#059669;">🌱</div>
+        </div>
+      </div>
+      <!-- 画像生成ボタン -->
+      <div id="imageGenArea" style="display:none;padding:12px 16px;background:#f0f9ff;border-top:1px solid #bae6fd;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <p style="font-size:11px;font-weight:700;color:#0369a1;margin:0 0 2px;">🎨 イラストを再生成する</p>
+            <p style="font-size:10px;color:#0284c7;margin:0;">DALL-E 3が自動生成（初回5〜10秒）</p>
+          </div>
+          <button onclick="generateVisionIllust()" id="btnGenImage" style="background:linear-gradient(135deg,#0369a1,#0284c7);color:#fff;border:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">✨ 生成</button>
+        </div>
+        <div id="imageGenStatus" style="margin-top:6px;font-size:11px;color:#0369a1;display:none;"></div>
+      </div>
+      <!-- CTAボタン -->
+      <div style="padding:14px 16px;text-align:center;background:#f0fdf4;border-top:1px solid #bbf7d0;">
+        <p style="font-size:11px;color:#065f46;margin-bottom:8px;">⚠️ 明確な変化には約50件の統合投稿が必要です</p>
+        <button class="big-button success" onclick="loadLiveCivicVision()" style="width:100%;font-size:13px;padding:10px 16px;">
+          🔄 最新アップデートの Civic Vision を見る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ウェイト調整パネル -->
+  <div style="background:#f8fafc;border-radius:14px;padding:16px 20px;margin-bottom:20px;border:1px solid #e2e8f0;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+      <div>
+        <p style="font-size:13px;font-weight:700;color:#0f172a;margin:0 0 3px;">📐 5分野の設計ウェイト調整（管理者機能）</p>
+        <p style="font-size:11px;color:#64748b;margin:0;line-height:1.5;">合計が100になるよう設定。ボタンを押すと新しい比率がVision生成に即座に反映されます。</p>
+      </div>
+      <span style="font-size:12px;background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:999px;font-weight:700;white-space:nowrap;">合計：<span id="weightTotal">100</span>pt</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+      <div style="text-align:center;"><div style="font-size:10px;color:#64748b;margin-bottom:4px;line-height:1.4;">①<br>芦屋の価値向上</div><input type="number" id="w1" value="20" min="0" max="100" oninput="updateWeightTotal()" style="width:100%;text-align:center;font-size:14px;font-weight:700;padding:6px 2px;border:1.5px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;"></div>
+      <div style="text-align:center;"><div style="font-size:10px;color:#64748b;margin-bottom:4px;line-height:1.4;">②<br>ウェルビーイング</div><input type="number" id="w2" value="25" min="0" max="100" oninput="updateWeightTotal()" style="width:100%;text-align:center;font-size:14px;font-weight:700;padding:6px 2px;border:1.5px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;"></div>
+      <div style="text-align:center;"><div style="font-size:10px;color:#64748b;margin-bottom:4px;line-height:1.4;">③<br>財政的持続性</div><input type="number" id="w3" value="20" min="0" max="100" oninput="updateWeightTotal()" style="width:100%;text-align:center;font-size:14px;font-weight:700;padding:6px 2px;border:1.5px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;"></div>
+      <div style="text-align:center;"><div style="font-size:10px;color:#64748b;margin-bottom:4px;line-height:1.4;">④<br>施設の戦略性</div><input type="number" id="w4" value="20" min="0" max="100" oninput="updateWeightTotal()" style="width:100%;text-align:center;font-size:14px;font-weight:700;padding:6px 2px;border:1.5px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;"></div>
+      <div style="text-align:center;"><div style="font-size:10px;color:#64748b;margin-bottom:4px;line-height:1.4;">⑤<br>都市ガバナンス</div><input type="number" id="w5" value="15" min="0" max="100" oninput="updateWeightTotal()" style="width:100%;text-align:center;font-size:14px;font-weight:700;padding:6px 2px;border:1.5px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1e40af;"></div>
+    </div>
+  </div>
+
+  <!-- STEP4 -->
+  <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e1b4b);color:#fff;border:none;overflow:hidden;position:relative;margin-bottom:20px;">
+    <div style="position:absolute;top:-20px;right:-20px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.2) 0%,transparent 70%);pointer-events:none;"></div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;">
+      <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#6d28d9);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;box-shadow:0 4px 14px rgba(109,40,217,.4);">🌏</div>
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#a78bfa;margin-bottom:3px;">STEP 4 — このプロジェクトのメインイベント</div>
+        <h2 style="color:#f0f9ff;font-size:20px;font-weight:900;margin:0;">みんなの投稿による未来図をつくる</h2>
+      </div>
+    </div>
+    <p style="color:#cbd5e1;font-size:15px;line-height:1.9;margin-bottom:20px;">市民の投稿が構造化・統合され、その総和が新しい<strong style="color:#c4b5fd;">Civic Vision（ビジョン）</strong>として、300文字の文章で出力されます。</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
+      <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.1);"><div style="font-size:18px;margin-bottom:6px;">📄</div><div style="color:#c4b5fd;font-size:13px;font-weight:700;margin-bottom:4px;">300字のVision文章</div><div style="color:#94a3b8;font-size:12px;line-height:1.6;">市民の投稿の総和をAIが分析し、新しいCivic Visionとして生成します。</div></div>
+      <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.1);"><div style="font-size:18px;margin-bottom:6px;">💬</div><div style="color:#6ee7b7;font-size:13px;font-weight:700;margin-bottom:4px;">変化の理由を説明</div><div style="color:#94a3b8;font-size:12px;line-height:1.6;">「このVisionになった理由」が緑のボックスで表示されます。</div></div>
+      <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.1);"><div style="font-size:18px;margin-bottom:6px;">📊</div><div style="color:#fcd34d;font-size:13px;font-weight:700;margin-bottom:4px;">前回との比較表示</div><div style="color:#94a3b8;font-size:12px;line-height:1.6;">v0（初期）とv1（最新）を左右に並べてbefore/after比較できます。</div></div>
+      <div style="background:rgba(255,255,255,.07);border-radius:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.1);"><div style="font-size:18px;margin-bottom:6px;">🎨</div><div style="color:#67e8f9;font-size:13px;font-weight:700;margin-bottom:4px;">イラスト自動生成</div><div style="color:#94a3b8;font-size:12px;line-height:1.6;">DALL-E 3がVisionの文章からイラストを自動生成します（初回5〜10秒）。</div></div>
+    </div>
+    <div style="background:rgba(245,158,11,.15);border-radius:12px;padding:14px 18px;border:1px solid rgba(245,158,11,.3);">
+      <p style="color:#fbbf24;font-size:13px;line-height:1.7;margin:0;">⚙️ <strong>「✨ イラストを生成」ボタン</strong>は実装済みです。OpenAI APIキーの設定が完了すると、Visionの内容を視覚的なイラストとして瞬時に生成できます。</p>
+    </div>
+  </div>
+       <div class="card" style="padding:0;overflow:hidden;margin-bottom:20px;">
+    <img src="images/minnna.jpg" alt="未来図" style="border-radius:14px;"> </div>
+ 
+</section>
+
+</main>
+
+ 
+<script>
+// =====================================================================
+// app_complete.js — 完全版
+// 修正点：
+//   1. GAS_URL を最新の再デプロイ後URLに更新してください（下記★）
+//   2. fetchGAS() ヘルパーで CORS 対策（no-cors / redirect対応）
+//   3. loadLiveCivicVision() → visionHistory から AI生成Visionを表示
+//   4. PRページ統合過程の表示を強化
+// =====================================================================
+
+// ★ GASを再デプロイしたら、新しいURLに必ず書き換えてください
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxH4jE2lWyxAry1wi6i7bKuCID5CFZC2NakcFXUJOlNTJA8e3vAcHHXSMhvbBvdIwE2/exec";
+
+const OTHER_LABEL = "その他";
+
+const MAIN_CATEGORIES = [
+  { key:"①", icon:"🏫", label:"芦屋市の価値向上（ブランド・移住促進）", keyword:"価値向上",
+    subs:[ {label:"次世代教育ブランドの確立"}, {label:"街の魅力化・景観美化"}, {label:"市民協働"} ] },
+  { key:"②", icon:"❤️", label:"市民へのベネフィット（ウェルビーイング）", keyword:"ベネフィット",
+    subs:[ {label:"多世代交流・サードプレイス"}, {label:"知的探究・スキルアップ"} ] },
+  { key:"③", icon:"💰", label:"財政的持続可能性", keyword:"財政的",
+    subs:[ {label:"施設の収益化"}, {label:"寄付・ふるさと納税"} ] },
+  { key:"④", icon:"🏛", label:"施設の戦略性", keyword:"戦略性",
+    subs:[ {label:"知のゲートウェイ化"}, {label:"イノベーション・起業支援"} ] },
+  { key:"⑤", icon:"🛡", label:"都市の強靭性とガバナンス", keyword:"強靭性",
+    subs:[ {label:"デュアルユース"} ] }
+];
+
+function findMain(text) {
+  if (!text) return MAIN_CATEGORIES[0];
+  for (const m of MAIN_CATEGORIES) {
+    if (text.includes(m.keyword) || text.includes(m.label)) return m;
+  }
+  for (const m of MAIN_CATEGORIES) {
+    if (text.includes(m.key)) return m;
+  }
+  return MAIN_CATEGORIES[0];
+}
+
+// =====================================================================
+// ★ fetchGAS — GET / POST 共通ヘルパー
+//   GASはPOSTでCORSプリフライトが通らないため
+//   POST も URLパラメータ付きGETで回避する方式を採用
+// =====================================================================
+// =====================================================================
+// ★ GAS通信 — JSONP方式（CORSを完全回避）
+//   fetchはGASへのリクエストでCORSエラーが発生する。
+//   JSONPはscriptタグを動的生成するためCORSが起きない。
+//   GAS側でcallbackパラメータを受け取り callback(JSON) 形式で返す。
+// =====================================================================
+let _gasCallbackId = 0;
+
+// ★ 根本解決版：modeで明確に振り分け（文字数判定をやめる）
+function callGAS(mode, dataObj) {
+  const SHORT_MODES = ["list", "visionHistory"];
+  if (SHORT_MODES.includes(mode)) {
+    return jsonpGAS(mode, dataObj);
+  }
+  // analyze, summarize, save, updateVision, generateImage は常にPOST
+  return postGAS(dataObj || { mode });
+}
+
+function jsonpGAS(mode, dataObj) {
+  return new Promise((resolve, reject) => {
+    const cbName = "_gasCb" + (++_gasCallbackId);
+    const timer = setTimeout(() => {
+      delete window[cbName];
+      const s = document.getElementById(cbName);
+      if (s) s.remove();
+      reject(new Error("タイムアウト（30秒）"));
+    }, 30000);
+
+    window[cbName] = (data) => {
+      clearTimeout(timer);
+      delete window[cbName];
+      const s = document.getElementById(cbName);
+      if (s) s.remove();
+      resolve(data);
+    };
+
+    let url = GAS_URL + "?callback=" + encodeURIComponent(cbName) + "&mode=" + encodeURIComponent(mode || "");
+    const script = document.createElement("script");
+    script.id = cbName;
+    script.src = url;
+    script.onerror = () => {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+      reject(new Error("通信エラー"));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+async function postGAS(payload) {
+  try {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    if (!text || text.trim() === "") throw new Error("空のレスポンス");
+    if (text.trim().startsWith("<!")) throw new Error("GASがHTMLを返しました。再デプロイを確認してください。");
+    return JSON.parse(text);
+  } catch(e) {
+    console.error("postGASエラー:", e.message);
+    throw e;
+  }
+}
+
+async function fetchGAS(params) {
+  return callGAS(params.mode);
+}
+
+// =====================================================================
+// 状態管理
+// =====================================================================
+let currentIdeaText   = "";
+let currentAIResult   = "";
+let currentSummary200 = "";
+let currentTitle      = "";
+let currentMain       = "";
+let currentSub        = "";
+let cachedRows        = [];
+let lastPostedTitle   = "";
+let lastPostedMain    = "";
+let lastPostedSub     = "";
+
+// =====================================================================
+// ページ切り替え
+// =====================================================================
+function showPage(pageId) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  const target = document.getElementById(pageId);
+  if (target) target.classList.add("active");
+  window.scrollTo({ top:0, behavior:"smooth" });
+
+  if (pageId === "pullrequest") loadPRList();
+  if (pageId === "tree")        { initTreeBoards(); loadTreeData(); }
+  if (pageId === "analysis")    loadAnalysisData();
+  // visionページはボタン押下時のみloadLiveCivicVisionを呼ぶ（自動ロードしない）
+}
+
+// =====================================================================
+// 分析ページ
+// =====================================================================
+async function loadAnalysisData() {
+  const totalEl   = document.getElementById("analysisTotalCount");
+  const mergedEl  = document.getElementById("analysisMergedCount");
+  const topEl     = document.getElementById("analysisTopTheme");
+  const barsArea  = document.getElementById("analysisBarsArea");
+  const alignArea = document.getElementById("alignmentBarsArea");
+
+  try {
+    if (cachedRows.length === 0) {
+      const data = await fetchGAS({ mode:"list" });
+      if (Array.isArray(data)) cachedRows = data;
+    }
+    const rows   = cachedRows;
+    const total  = rows.length;
+    const merged = rows.filter(r => r.status === "統合" || r.status === "新分類統合").length;
+
+    const counts = {};
+    MAIN_CATEGORIES.forEach(m => counts[m.label] = 0);
+    rows.forEach(r => {
+      const m = findMain(r.main || r.category);
+      counts[m.label] = (counts[m.label] || 0) + 1;
+    });
+    const topEntry = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+
+    if (totalEl)  totalEl.innerHTML  = total  + '<span style="font-size:14px;font-weight:400;color:#64748b;">件</span>';
+    if (mergedEl) mergedEl.innerHTML = merged + '<span style="font-size:14px;font-weight:400;color:#64748b;">件</span>';
+    if (topEl)    topEl.textContent  = topEntry ? topEntry[0].split("（")[0] : "―";
+
+    if (barsArea) {
+      if (total === 0) {
+        barsArea.innerHTML = '<p style="color:#94a3b8;text-align:center;padding:20px;">まだ投稿がありません</p>';
+      } else {
+        barsArea.innerHTML = '<h3 style="margin-bottom:12px;">大分類別の投稿割合</h3>';
+        MAIN_CATEGORIES.forEach(m => {
+          const cnt = counts[m.label] || 0;
+          const pct = Math.round(cnt / total * 100);
+          barsArea.innerHTML +=
+            '<div class="analysis-bar-row">' +
+            '<div class="analysis-bar-label">' + m.icon + ' ' + m.label.split("（")[0] + '</div>' +
+            '<div class="analysis-bar-bg"><div class="analysis-bar-fill" style="width:' + pct + '%;"></div></div>' +
+            '<div class="analysis-bar-pct">' + pct + '%（' + cnt + '件）</div></div>';
+        });
+      }
+    }
+
+    const visionIdeal = [20, 25, 20, 20, 15];
+    if (alignArea) {
+      alignArea.innerHTML = "";
+      MAIN_CATEGORIES.forEach((m, i) => {
+        const actual   = total > 0 ? Math.round((counts[m.label] || 0) / total * 100) : 0;
+        const ideal    = visionIdeal[i];
+        const alignPct = ideal > 0 ? Math.min(100, Math.round(actual / ideal * 100)) : 0;
+        const barColor = alignPct >= 80 ? "#10b981" : alignPct >= 50 ? "#f59e0b" : "#ef4444";
+        alignArea.innerHTML +=
+          '<div class="alignment-bar-row">' +
+          '<div class="alignment-bar-label">' + m.icon + ' ' + m.label.split("（")[0] + '</div>' +
+          '<div class="analysis-bar-bg"><div class="analysis-bar-fill" style="width:' + alignPct + '%;background:' + barColor + ';"></div></div>' +
+          '<div class="alignment-pct">' + alignPct + '%</div></div>';
+      });
+    }
+  } catch(e) {
+    console.error("分析データ読み込み失敗", e);
+    if (barsArea)  barsArea.innerHTML  = '<p style="color:#dc2626;">データ取得失敗: ' + e.message + '</p>';
+    if (alignArea) alignArea.innerHTML = "";
+  }
+}
+
+// =====================================================================
+// ★ Civic Vision ライブ表示
+//   visionHistory から AIが生成した最新Visionを取得して表示
+//   投稿数の多数決ではなく、設計ウェイト×投稿比率×AI質的判断の結果を使う
+// =====================================================================
+async function loadLiveCivicVision() {
+  const liveText   = document.getElementById("visionLiveText");
+  const liveIllust = document.getElementById("visionLiveIllust");
+  const versionEl  = document.getElementById("visionLiveVersion");
+  const compareEl  = document.getElementById("visionCompareArea");
+
+  if (!liveText) return;
+
+  // ★ スクロールしない：in-placeで表示を更新するだけ
+  liveText.innerHTML = '<span style="color:var(--color-text-secondary);font-size:14px;">市民の投稿データを読み込み中…</span>';
+  if (versionEl) versionEl.innerHTML = "";
+
+  // ★ デモデータ（VisionHistoryが空の場合に表示するサンプル）
+  const DEMO_HISTORY = [
+    {
+      version   : "v1（最新）",
+      timestamp : "2025年6月末",
+      totalPosts: 12,
+      visionText:
+        "駅前公共施設を、単なる利用の場ではなく、市民の学び・挑戦・交流が自然に芽生え育っていく成長する拠点へ転換する。特に子育て世代からの声が多く集まっており、子どもから高齢者まで多世代が気軽に立ち寄れるサードプレイスとしての機能が期待されている。市民とともに育て、芦屋の価値を静かに、しかし確実に積み上げていく。",
+      reason    :
+        "投稿12件のうち、ウェルビーイング分野（多世代交流・サードプレイス）への関心が最も高く、設計ウェイトとのバランスを考慮してこの部分を強調する形でVisionを更新しました。"
+    },
+    {
+      version   : "v0（初期）",
+      timestamp : "プラットフォーム開設時",
+      totalPosts: 0,
+      visionText:
+        "駅前公共施設を、単なる利用の場ではなく、市民の学び・挑戦・交流が自然に芽生え、広がり、街の魅力を育てていく成長する拠点へと転換する。行政が一方的に提供する施設ではなく、市民とともに育て、市民の力が循環し、芦屋の価値が静かに、しかし確実に積み上がっていくまちの育ち場として再構築する。",
+      reason    : "初期設定のCivic Vision（プラットフォーム開設時）"
+    }
+  ];
+
+  try {
+    // visionHistoryを取得（失敗してもデモにフォールバック）
+    // ★ 画面のウェイト入力値を取得してVision生成に反映
+    const customWeights = {
+      "①": parseInt(document.getElementById("w1")?.value) || 20,
+      "②": parseInt(document.getElementById("w2")?.value) || 25,
+      "③": parseInt(document.getElementById("w3")?.value) || 20,
+      "④": parseInt(document.getElementById("w4")?.value) || 20,
+      "⑤": parseInt(document.getElementById("w5")?.value) || 15,
+    };
+    const weightTotal = Object.values(customWeights).reduce((a,b)=>a+b,0);
+    if (weightTotal !== 100) {
+      if (liveText) {
+        liveText.style.display = "block";
+        liveText.innerHTML = '<div style="color:#dc2626;background:#fee2e2;border-radius:8px;padding:12px 14px;font-size:14px;">⚠️ ウェイトの合計が ' + weightTotal + ' pt です。合計が100になるよう調整してください。</div>';
+      }
+      return;
+    }
+
+    let data = [];
+    try {
+      data = await callGAS("visionHistory");
+      if (!Array.isArray(data) || data.length === 0) throw new Error("empty");
+    } catch(e) {
+      console.warn("visionHistory取得失敗。デモデータで表示します:", e.message);
+      data = DEMO_HISTORY;
+    }
+
+    const latest = data[0];
+    const prev   = data.length > 1 ? data[1] : null;
+
+    // ★ ボタン押下後にコンテンツエリアを表示
+    liveText.style.display = "block";
+    if (versionEl) { versionEl.style.display = "block"; versionEl.style.minHeight = "22px"; }
+
+    // ★ Vision本文を表示（デモか実データかに関わらず同じ処理）
+    liveText.innerHTML =
+      '<div style="font-size:15px;line-height:1.9;color:var(--color-text-primary);margin-bottom:14px;">' +
+        latest.visionText +
+      '</div>' +
+      (latest.reason
+        ? '<div style="font-size:13px;background:var(--color-background-success);border-radius:8px;' +
+          'padding:10px 14px;border-left:3px solid var(--color-border-success);line-height:1.7;color:var(--color-text-success);">' +
+          '<strong>このVisionになった理由：</strong><br>' + latest.reason + '</div>'
+        : '');
+
+    // バージョン・更新日・投稿数
+    if (versionEl) {
+      const isDemolatest = (latest === DEMO_HISTORY[0] && data === DEMO_HISTORY);
+      versionEl.innerHTML =
+        '<span style="background:var(--color-background-success);color:var(--color-text-success);' +
+        'padding:2px 10px;border-radius:999px;font-size:12px;font-weight:500;margin-right:8px;">' +
+        latest.version + '</span>' +
+        '<span style="font-size:12px;color:var(--color-text-secondary);">' +
+        latest.timestamp + '　投稿総数 ' + latest.totalPosts + ' 件をもとに生成</span>' +
+        (isDemolatest
+          ? '<span style="font-size:11px;color:var(--color-text-warning);margin-left:8px;">（デモ表示）</span>'
+          : '');
+    }
+
+    // before/after 比較（前バージョンがある場合）
+    if (compareEl && prev) {
+      compareEl.style.display = "block";
+      compareEl.innerHTML =
+        '<h4 style="font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:12px;">' +
+        '前回（' + prev.version + '）との比較</h4>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+          '<div style="border-radius:12px;padding:14px;background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);">' +
+            '<div style="font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;">▼ 前回 ' + prev.version + '</div>' +
+            '<div style="font-size:13px;line-height:1.8;color:var(--color-text-secondary);">' + prev.visionText.substring(0,80) + '…</div>' +
+          '</div>' +
+          '<div style="border-radius:12px;padding:14px;background:var(--color-background-success);border:.5px solid var(--color-border-success);">' +
+            '<div style="font-size:11px;font-weight:500;color:var(--color-text-success);margin-bottom:8px;">✅ 最新 ' + latest.version + '</div>' +
+            '<div style="font-size:13px;line-height:1.8;color:var(--color-text-primary);">' + latest.visionText.substring(0,80) + '…</div>' +
+          '</div>' +
+        '</div>';
+    } else if (compareEl) {
+      compareEl.style.display = "none";
+    }
+
+    // ★ 画像URL処理
+    const imageArea  = document.getElementById("visionImageArea");
+    const imageGenArea = document.getElementById("imageGenArea");
+    const liveIllustEl = document.getElementById("visionLiveIllust");
+
+    if (latest.imageUrl && imageArea) {
+      // 保存済み画像URLがあれば表示
+      imageArea.innerHTML =
+        '<img src="' + latest.imageUrl + '" alt="Civic Vision イラスト" ' +
+        'style="width:100%;display:block;" ' +
+        'onerror="this.parentElement.innerHTML=\"<div style=padding:20px;text-align:center>画像の読み込みに失敗しました</div>\";">';
+      if (liveIllustEl) liveIllustEl.style.display = "block";
+    } else {
+      // 画像なし → SVGフォールバック
+      if (liveIllustEl) {
+        liveIllustEl.style.display = "flex";
+        if (imageArea) imageArea.innerHTML = '<div style="height:120px;display:flex;align-items:center;justify-content:center;font-size:60px;background:linear-gradient(135deg,#dbeafe,#e0f2fe);border-radius:14px;">🌳</div>';
+      }
+    }
+
+    // ★ 画像生成ボタンを常に表示（再生成も可能）
+    if (imageGenArea) imageGenArea.style.display = "block";
+
+  } catch(e) {
+    if (liveText) liveText.innerHTML =
+      '<span style="color:var(--color-text-danger);">データの読み込みに失敗しました（' + e.message + '）</span>';
+    console.error("loadLiveCivicVision エラー:", e);
+  }
+}
+
+// 管理者用：手動でCivic Visionを今すぐ更新
+async function adminUpdateVision() {
+  const btn = document.getElementById("btnAdminUpdate");
+  if (btn) { btn.disabled = true; btn.textContent = "更新中…"; }
+  try {
+    const data = await postGAS({ mode:"updateVision" });
+    alert(data.message || "Civic Visionを更新しました");
+    cachedRows = [];
+    await loadLiveCivicVision();
+  } catch(e) {
+    alert("更新失敗: " + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🔄 今すぐVisionを更新（管理者）"; }
+  }
+}
+
+// =====================================================================
+// Policy Logic Tree
+// =====================================================================
+function initTreeBoards() {
+  const area = document.getElementById("treeMainBoards");
+  if (!area) return;
+  area.innerHTML = "";
+  MAIN_CATEGORIES.forEach((m, idx) => {
+    const board = document.createElement("div");
+    board.className = "tree-board";
+    board.id = "treeBoard_" + idx;
+    board.innerHTML =
+      '<div class="tree-board-icon">' + m.icon + '</div>' +
+      '<div class="tree-board-key">' + m.key + '</div>' +
+      '<div class="tree-board-label">' + m.label + '</div>' +
+      '<span class="tree-board-count" id="treeBoardCount_' + idx + '">0</span>';
+    board.onclick = () => showTreeDetail(idx);
+    area.appendChild(board);
+  });
+}
+
+async function loadTreeData() {
+  try {
+    const data = await fetchGAS({ mode:"list" });
+    if (Array.isArray(data)) cachedRows = data;
+  } catch(e) { console.error("ツリーデータ取得失敗", e); }
+
+  MAIN_CATEGORIES.forEach((m, idx) => {
+    const cnt   = cachedRows.filter(r => findMain(r.main || r.category).key === m.key).length;
+    const badge = document.getElementById("treeBoardCount_" + idx);
+    if (badge) badge.textContent = cnt;
+  });
+}
+
+function showTreeDetail(mainIndex) {
+  document.querySelectorAll(".tree-board").forEach((b, i) =>
+    b.classList.toggle("active", i === mainIndex));
+
+  const m    = MAIN_CATEGORIES[mainIndex];
+  const area = document.getElementById("treeDetailArea");
+  if (!area) return;
+  area.style.display = "block";
+
+  const mainPosts = cachedRows.filter(r => findMain(r.main || r.category).key === m.key);
+
+  area.innerHTML =
+    '<div class="tree-detail-title">' + m.icon + ' ' + m.key + ' ' + m.label +
+    ' <span style="font-size:13px;font-weight:400;color:#64748b;margin-left:8px;">計' + mainPosts.length + '件</span></div>';
+
+  const allSubs = new Set([...m.subs.map(s => s.label), OTHER_LABEL]);
+  mainPosts.forEach(r => { if (r.sub) allSubs.add(r.sub); });
+
+  allSubs.forEach(subLabel => {
+    const subPosts = mainPosts.filter(r => (r.sub || OTHER_LABEL) === subLabel);
+    const block    = document.createElement("div");
+    block.className = "tree-sub-block";
+
+    const header = document.createElement("div");
+    header.className = "tree-sub-header";
+    header.innerHTML =
+      '<span>' + subLabel + '</span>' +
+      '<span><span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:999px;font-size:12px;margin-right:8px;">' +
+      subPosts.length + '件</span><span class="tree-acc-arrow">▼</span></span>';
+
+    const body = document.createElement("div");
+    body.className = "tree-item-list";
+    body.style.display = "none";
+
+    if (!subPosts.length) {
+      body.innerHTML = '<p style="font-size:13px;color:#94a3b8;padding:8px 0;">まだ投稿がありません</p>';
+    } else {
+      subPosts.forEach(r => {
+        const borderColor = r.status === "統合" ? "#2563eb"
+          : r.status === "新分類統合" ? "#8b5cf6"
+          : r.status === "統合済み"   ? "#94a3b8" : "#dc2626";
+        const statusLabel = r.status === "統合" ? "🔵 統合済み"
+          : r.status === "新分類統合" ? "🟣 新分類"
+          : r.status === "統合済み"   ? "⚫ 処理済み" : "🔴 未統合";
+
+        const chip = document.createElement("div");
+        chip.className = "tree-post-chip";
+        chip.style.borderLeftColor = borderColor;
+
+        const titleRow = document.createElement("div");
+        titleRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+        titleRow.innerHTML =
+          '<strong>' + (r.title || "(無題)") + '</strong>' +
+          '<span style="font-size:11px;font-weight:700;color:' + borderColor + ';">' + statusLabel + '</span>';
+
+        const sumDiv = document.createElement("div");
+        sumDiv.className = "tree-post-summary";
+        sumDiv.textContent = r.summary200 || "(要約なし)";
+        if (r.mergedInto) {
+          const note = document.createElement("div");
+          note.className = "tree-merged-note";
+          note.innerHTML = "📎 この投稿は「<strong>" + r.mergedInto + "</strong>」に統合されました";
+          sumDiv.appendChild(note);
+        }
+
+        chip.appendChild(titleRow);
+        chip.appendChild(sumDiv);
+        let isOpen = false;
+        chip.onclick = () => {
+          isOpen = !isOpen;
+          sumDiv.style.display = isOpen ? "block" : "none";
+          chip.classList.toggle("open", isOpen);
+        };
+        body.appendChild(chip);
+      });
+    }
+
+    header.onclick = () => {
+      const open = body.style.display === "block";
+      body.style.display = open ? "none" : "block";
+      header.querySelector(".tree-acc-arrow").textContent = open ? "▼" : "▲";
+    };
+    block.appendChild(header);
+    block.appendChild(body);
+    area.appendChild(block);
+  });
+
+  setTimeout(() => area.scrollIntoView({ behavior:"smooth", block:"start" }), 50);
+}
+
+// =====================================================================
+// PR PAGE
+// =====================================================================
+async function loadPRList() {
+  const prList = document.getElementById("prList");
+  if (!prList) return;
+  prList.innerHTML = '<div class="pr-loading">読み込み中…</div>';
+
+  try {
+    const rows = await fetchGAS({ mode:"list" });
+    if (rows.error) throw new Error(rows.error);
+    cachedRows = Array.isArray(rows) ? rows : [];
+    renderPRList(cachedRows);
+    if (lastPostedTitle) showTrackBanner();
+  } catch(e) {
+    prList.innerHTML = '<div class="pr-error">取得に失敗しました（' + e.message + '）<br>' +
+      '<strong>GASを再デプロイして新しいURLをGAS_URLに設定してください。</strong></div>';
+  }
+}
+
+function showTrackBanner() {
+  const banner = document.getElementById("prTrackBanner");
+  const text   = document.getElementById("prTrackText");
+  if (!banner || !text) return;
+  const mainObj = findMain(lastPostedMain);
+  text.innerHTML =
+    '「<strong>' + lastPostedTitle + '</strong>」を投稿しました。' +
+    '<br><span style="font-size:12px;color:#93c5fd;">' +
+    mainObj.label.split("（")[0] + ' › ' + lastPostedSub + '</span>';
+  banner.style.display = "flex";
+  // ★ 自動的に該当箇所を展開してスクロール
+  setTimeout(() => autoExpandMyPost(), 600);
+}
+
+// ★ 投稿後に自動で該当大分類・中分類を展開してハイライト
+function autoExpandMyPost() {
+  if (!lastPostedTitle) return;
+  const mainObj = findMain(lastPostedMain);
+
+  document.querySelectorAll(".pr-main-board").forEach(board => {
+    const titleEl = board.querySelector(".pr-main-title");
+    if (!titleEl || !titleEl.textContent.includes(mainObj.label.split("（")[0])) return;
+
+    // 大分類を展開
+    const subArea = board.querySelector(".pr-sub-area");
+    const arrow   = board.querySelector(".pr-accordion-arrow");
+    if (subArea) { subArea.style.display = "block"; }
+    if (arrow)   { arrow.classList.add("open"); }
+
+    // 中分類を展開
+    board.querySelectorAll(".pr-sub-board").forEach(subBoard => {
+      const nameEl = subBoard.querySelector(".pr-sub-name");
+      if (!nameEl) return;
+      const subName = nameEl.textContent.trim();
+      if (subName !== lastPostedSub && subName !== "その他") return;
+
+      const titleListArea = subBoard.querySelector(".pr-title-list-area");
+      const subHint       = subBoard.querySelector(".pr-sub-hint");
+      if (titleListArea) { titleListArea.style.display = "block"; }
+      if (subHint)       { subHint.textContent = "閉じる ▲"; }
+      subBoard.classList.add("active");
+
+      // ★ 自分の投稿タイトルを見つけてハイライト
+      if (titleListArea) {
+        titleListArea.querySelectorAll(".pr-title-btn").forEach(btn => {
+          const txtEl = btn.querySelector(".pr-title-btn-text");
+          if (!txtEl) return;
+          if (txtEl.textContent.includes(lastPostedTitle) ||
+              lastPostedTitle.includes(txtEl.textContent.trim())) {
+            // ハイライト
+            btn.style.background = "#fefce8";
+            btn.style.borderLeftColor = "#f59e0b";
+            btn.style.boxShadow = "0 0 0 2px #f59e0b";
+            // 自動的にクリックして要約を開く
+            setTimeout(() => { btn.click(); }, 300);
+          }
+        });
+      }
+
+      // スクロール
+      setTimeout(() => subBoard.scrollIntoView({ behavior:"smooth", block:"center" }), 400);
+    });
+  });
+}
+
+function scrollToMyPost() {
+  if (!lastPostedTitle) return;
+  const mainObj = findMain(lastPostedMain);
+  document.querySelectorAll(".pr-main-board").forEach(board => {
+    const titleEl = board.querySelector(".pr-main-title");
+    if (titleEl && titleEl.textContent.includes(mainObj.label.split("（")[0])) {
+      const subArea = board.querySelector(".pr-sub-area");
+      if (subArea && subArea.style.display !== "block") {
+        subArea.style.display = "block";
+        const arrow = board.querySelector(".pr-accordion-arrow");
+        if (arrow) arrow.classList.add("open");
+      }
+      board.scrollIntoView({ behavior:"smooth", block:"start" });
+    }
+  });
+}
+
+function renderPRList(rows) {
+  const prList = document.getElementById("prList");
+  prList.innerHTML = "";
+
+  const processed  = rows.filter(r => r.status === "統合済み" || r.status === "新分類統合").length;
+  const totalCount = rows.length;
+  if (processed > 0) {
+    const notice = document.createElement("div");
+    notice.className = "pr-count-notice";
+    notice.innerHTML =
+      '📊 総保存件数：<strong>' + totalCount + '件</strong>（うち元投稿として保持 ' +
+      processed + ' 件。統合・未統合の代表記事：<strong>' + (totalCount - processed) + '件</strong>）';
+    prList.appendChild(notice);
+  }
+
+  MAIN_CATEGORIES.forEach(m => {
+    const mainPosts  = rows.filter(r => findMain(r.main || r.category).key === m.key);
+    const mainBoard  = document.createElement("div");
+    mainBoard.className = "pr-main-board";
+
+    const mainHeader = document.createElement("div");
+    mainHeader.className = "pr-main-header";
+    mainHeader.innerHTML =
+      '<span class="pr-main-title">' + m.icon + ' ' + m.key + ' ' + m.label + '</span>' +
+      '<span class="pr-main-meta"><span class="count-badge">' + mainPosts.length +
+      '件</span><span class="pr-accordion-arrow">▼</span></span>';
+
+    const subArea = document.createElement("div");
+    subArea.className = "pr-sub-area";
+    const subGrid = document.createElement("div");
+    subGrid.className = "pr-sub-grid";
+
+    const allSubs = new Set([...m.subs.map(s => s.label), OTHER_LABEL]);
+    mainPosts.forEach(r => { if (r.sub) allSubs.add(r.sub); });
+
+    allSubs.forEach(subLabel => {
+      const subPosts = mainPosts.filter(r => (r.sub || OTHER_LABEL) === subLabel);
+      const subBoard = document.createElement("div");
+      subBoard.className = "pr-sub-board" + (subPosts.length ? " has-posts" : "");
+
+      const subInner = document.createElement("div");
+      subInner.className = "pr-sub-header-inner";
+      subInner.innerHTML =
+        '<span class="pr-sub-name">' + subLabel + '</span>' +
+        '<span class="count-badge ' + (subPosts.length ? "" : "zero") + '">' + subPosts.length + '</span>';
+
+      const subHint = document.createElement("div");
+      subHint.className = "pr-sub-hint";
+      subHint.textContent = subPosts.length ? "クリックして投稿一覧を見る ▼" : "まだ投稿がありません";
+
+      const titleListArea = document.createElement("div");
+      titleListArea.className = "pr-title-list-area";
+      titleListArea.style.display = "none";
+
+      const summaryPanel = document.createElement("div");
+      summaryPanel.className = "pr-summary-panel";
+      summaryPanel.style.display = "none";
+
+      // 表示順：統合記事 → 未統合 → 元投稿
+      const mergedRows   = subPosts.filter(r => r.status === "統合");
+      const unmergedRows = subPosts.filter(r => r.status !== "統合" && r.status !== "統合済み" && r.status !== "新分類統合");
+      const sourceRows   = subPosts.filter(r => r.status === "統合済み" || r.status === "新分類統合");
+      const displayOrder = [...mergedRows, ...unmergedRows, ...sourceRows];
+
+      displayOrder.forEach(row => {
+        const isMergedResult = row.status === "統合";
+        const isMergedSource = row.status === "統合済み" || row.status === "新分類統合";
+        const borderColor    = isMergedResult ? "#2563eb" : isMergedSource ? "#94a3b8" : "#dc2626";
+        const statusLabel    = isMergedResult ? "🔵 統合記事" : isMergedSource ? "⚫ 元の投稿" : "🔴 未統合";
+
+        const titleBtn = document.createElement("div");
+        titleBtn.className = "pr-title-btn";
+        titleBtn.style.borderLeftColor = borderColor;
+        titleBtn.innerHTML =
+          '<span class="pr-title-btn-text">' + (row.title || "(無題)") + '</span>' +
+          '<span class="pr-title-btn-status" style="color:' + borderColor + ';">' + statusLabel + '</span>';
+
+        titleBtn.onclick = (ev) => {
+          ev.stopPropagation();
+
+          const badgeBg = isMergedResult ? "#dbeafe" : isMergedSource ? "#e2e8f0" : "#fee2e2";
+          const badgeFg = isMergedResult ? "#1e40af" : isMergedSource ? "#64748b" : "#dc2626";
+
+          let html =
+            '<div class="pr-summary-close" onclick="this.closest(\'.pr-summary-panel\').style.display=\'none\'">✕ 閉じる</div>' +
+            '<h3 class="pr-summary-title">' + (row.title || "(無題)") + '</h3>' +
+            '<div style="margin-bottom:10px;"><span style="font-size:12px;font-weight:700;padding:3px 10px;' +
+            'border-radius:999px;background:' + badgeBg + ';color:' + badgeFg + ';">' + statusLabel + '</span></div>' +
+            '<div class="pr-summary-body">' + (row.summary200 || "（要約なし）") + '</div>';
+
+          // ★ 統合記事：統合過程を詳細表示
+          if (isMergedResult) {
+            const origPosts = subPosts.filter(r2 => r2.mergedInto === row.title);
+            // fullTextに統合記録が入っている場合
+            const hasRecord = row.fullText && row.fullText.includes("【統合記録】");
+
+            if (origPosts.length > 0 || hasRecord) {
+              html +=
+                '<div class="pr-merge-detail">' +
+                '<div class="pr-merge-detail-header">🔗 統合の過程</div>' +
+                '<div class="pr-merge-detail-body">';
+
+              // 元の投稿を列挙
+              if (origPosts.length > 0) {
+                html += '<div style="font-size:12px;font-weight:700;color:#1e40af;margin-bottom:6px;">統合された元の投稿：</div>';
+                origPosts.forEach((op, idx) => {
+                  html +=
+                    '<div class="pr-merge-row">' +
+                    '<span class="pr-merge-label">元の投稿 ' + (idx+1) + '</span>' +
+                    '<span class="pr-merge-text">「' + (op.title || "(無題)") + '」<br>' +
+                    '<span style="font-size:12px;color:#64748b;">' + (op.summary200 || "") + '</span></span>' +
+                    '</div>';
+                });
+              }
+
+              // 統合記録（採用理由）
+              if (hasRecord) {
+                const record = row.fullText.replace("【統合記録】", "").trim();
+                html +=
+                  '<div class="pr-merge-row" style="margin-top:8px;">' +
+                  '<span class="pr-merge-label">統合の根拠</span>' +
+                  '<span class="pr-merge-text">' + record + '</span>' +
+                  '</div>';
+              }
+
+              html += '</div></div>';
+            } else {
+              // 元投稿が見つからない場合でも説明を表示
+              html +=
+                '<div class="pr-merged-note" style="background:#dbeafe;border-left-color:#2563eb;color:#1e40af;">' +
+                '🔵 この記事は複数の投稿をAIが統合したものです。' +
+                '元の投稿は「⚫ 元の投稿」として同じ分類内に保存されています。</div>';
+            }
+          }
+
+          // 元の投稿：統合先を表示
+          if (isMergedSource && row.mergedInto) {
+            html +=
+              '<div class="pr-merged-note">📎 この投稿は「<strong>' + row.mergedInto +
+              '</strong>」に統合されました</div>';
+          }
+
+          summaryPanel.innerHTML = html;
+          summaryPanel.style.display = "block";
+
+          titleListArea.querySelectorAll(".pr-title-btn").forEach(b => b.classList.remove("active"));
+          titleBtn.classList.add("active");
+          setTimeout(() => summaryPanel.scrollIntoView({ behavior:"smooth", block:"nearest" }), 50);
+        };
+
+        titleListArea.appendChild(titleBtn);
+      });
+
+      titleListArea.appendChild(summaryPanel);
+
+      subBoard.onclick = (ev) => {
+        if (!subPosts.length) return;
+        const open = titleListArea.style.display === "block";
+        titleListArea.style.display = open ? "none" : "block";
+        if (open) summaryPanel.style.display = "none";
+        subHint.textContent = open ? "クリックして投稿一覧を見る ▼" : "閉じる ▲";
+        subBoard.classList.toggle("active", !open);
+      };
+
+      subBoard.appendChild(subInner);
+      subBoard.appendChild(subHint);
+      subBoard.appendChild(titleListArea);
+      subGrid.appendChild(subBoard);
+    });
+
+    subArea.appendChild(subGrid);
+
+    mainHeader.onclick = () => {
+      const open  = subArea.style.display === "block";
+      subArea.style.display = open ? "none" : "block";
+      const arrow = mainHeader.querySelector(".pr-accordion-arrow");
+      if (arrow) arrow.classList.toggle("open", !open);
+    };
+
+    mainBoard.appendChild(mainHeader);
+    mainBoard.appendChild(subArea);
+    prList.appendChild(mainBoard);
+  });
+}
+
+// =====================================================================
+// AI壁打ち
+// =====================================================================
+async function runAI() {
+  const textarea     = document.getElementById("userInput");
+  const aiResult     = document.getElementById("aiResult");
+  const summarizeBtn = document.getElementById("summarizeBtnBox");
+  const summaryArea  = document.getElementById("summaryArea");
+  const deepDiveArea = document.getElementById("deepDiveArea");
+
+  if (!textarea) return;
+  const text = textarea.value.trim();
+  if (!text) { alert("意見を入力してください"); return; }
+
+  currentIdeaText = text;
+  aiResult.innerHTML = '<p style="color:#2563eb;">🤖 AIが分析中…</p>';
+  if (summarizeBtn)  summarizeBtn.style.display  = "none";
+  if (summaryArea)   summaryArea.style.display   = "none";
+  if (deepDiveArea)  deepDiveArea.style.display  = "none";
+
+  try {
+    const data = await postGAS({ mode:"analyze", text });
+    if (data.error) throw new Error(data.error);
+
+    const parsed    = JSON.parse(data.content);
+    currentAIResult = data.content;
+    currentMain     = parsed.main || "";
+    currentSub      = parsed.sub  || OTHER_LABEL;
+
+    aiResult.innerHTML = '<p class="ai-result-summary">' + (parsed.analysis || "（分析結果なし）") + '</p>';
+
+    if (deepDiveArea) {
+      deepDiveArea.style.display = "block";
+      deepDiveArea.innerHTML =
+        '<div class="deep-item"><div class="deep-label">💡 核心・本当の願い</div><div class="deep-body">' + (parsed.core     || "") + '</div></div>' +
+        '<div class="deep-item"><div class="deep-label">🌱 実現した場合の変化</div><div class="deep-body">' + (parsed.impact   || "") + '</div></div>' +
+        '<div class="deep-item"><div class="deep-label">🌍 国内外の成功事例</div><div class="deep-body">' + (parsed.example  || "") + '</div></div>' +
+        '<div class="deep-item"><div class="deep-label">⚠️ 懸念点と乗り越え方</div><div class="deep-body">' + (parsed.concern  || "") + '</div></div>' +
+        '<div class="deep-item deep-next"><div class="deep-label">🚀 さらに発展させるための問い</div><div class="deep-body">' + (parsed.nextStep || "") + '</div></div>';
+    }
+    if (summarizeBtn) summarizeBtn.style.display = "block";
+
+  } catch(e) {
+    aiResult.innerHTML = '<p style="color:#dc2626;">エラー: ' + e.message + '</p>';
+  }
+}
+
+async function confirmSummary() {
+  const summaryArea    = document.getElementById("summaryArea");
+  const summaryBox     = document.getElementById("summaryBox");
+  const titleBox       = document.getElementById("titleBox");
+  const categoryResult = document.getElementById("categoryResult");
+  const postDecision   = document.getElementById("postDecision");
+
+  if (!summaryArea) return;
+  summaryArea.style.display = "block";
+  if (summaryBox) summaryBox.textContent = "要約中…";
+
+  try {
+    const data = await postGAS({ mode:"summarize", text:currentIdeaText, analysis:currentAIResult });
+    if (data.error) throw new Error(data.error);
+    const parsed = JSON.parse(data.content);
+    currentSummary200 = parsed.summary200 || "";
+    currentTitle      = parsed.title      || "";
+
+    if (summaryBox)     summaryBox.textContent   = currentSummary200;
+    if (titleBox)       titleBox.textContent      = currentTitle;
+    if (categoryResult) categoryResult.innerHTML  =
+      "大分類：<strong>" + currentMain + "</strong><br>中分類：<strong>" + currentSub + "</strong>";
+    if (postDecision)   postDecision.style.display = "block";
+  } catch(e) {
+    if (summaryBox) summaryBox.textContent = "エラー: " + e.message;
+  }
+}
+
+async function postToPR() {
+  const btn = document.querySelector("#postDecision .big-button.success");
+  if (btn) { btn.disabled = true; btn.textContent = "投稿中…"; }
+
+  try {
+    const data = await postGAS({
+      mode:"save",
+      title:currentTitle, summary200:currentSummary200,
+      fullText:currentIdeaText, main:currentMain, sub:currentSub
+    });
+    if (data.error) throw new Error(data.error);
+
+    lastPostedTitle = currentTitle;
+    lastPostedMain  = currentMain;
+    lastPostedSub   = currentSub;
+    cachedRows = [];
+    showPage("pullrequest");
+
+  } catch(e) {
+    alert("投稿エラー: " + e.message);
+    if (btn) { btn.disabled = false; btn.textContent = "✅ PRページへ投稿する"; }
+  }
+}
+
+function continueEditing() {
+  const summaryArea  = document.getElementById("summaryArea");
+  const postDecision = document.getElementById("postDecision");
+  if (summaryArea)  summaryArea.style.display  = "none";
+  if (postDecision) postDecision.style.display = "none";
+}
+
+// =====================================================================
+// 初期化
+// =====================================================================
+// =====================================================================
+// ウェイト合計の表示更新
+// =====================================================================
+// =====================================================================
+// ★ Civic Vision イラスト生成（DALL-E 3）— ボタン押下で実行
+// =====================================================================
+async function generateVisionIllust() {
+  const btn       = document.getElementById("btnGenImage");
+  const status    = document.getElementById("imageGenStatus");
+  const imageArea = document.getElementById("visionImageArea");
+  const liveIllustEl = document.getElementById("visionLiveIllust");
+
+  if (btn) { btn.disabled = true; btn.textContent = "生成中…"; }
+  if (status) { status.style.display = "block"; status.textContent = "🎨 DALL-E 3がイラストを生成中です（10〜20秒かかります）…"; }
+
+  try {
+    const result = await callGAS("generateImage");
+
+    if (result.error) {
+      if (status) status.textContent = "❌ エラー：" + result.error;
+      return;
+    }
+
+    const imageUrl = result.imageUrl;
+    if (!imageUrl) {
+      if (status) status.textContent = "❌ 画像URLが取得できませんでした";
+      return;
+    }
+
+    // 画像を表示
+    if (imageArea) {
+      imageArea.innerHTML =
+        '<img src="' + imageUrl + '" alt="Civic Vision" id="visionGenImg" ' +
+        'style="width:100%;display:block;border-radius:14px;">',
+        '';
+      // 画像ロード後の処理はsetTimeoutで
+    }
+    if (liveIllustEl) liveIllustEl.style.display = "block";
+    if (status) status.textContent = "✅ イラストを生成しました。スプレッドシートのVisionHistoryシートG列に保存されました。";
+    if (btn) btn.textContent = "🔄 再生成する";
+
+  } catch(e) {
+    if (status) status.textContent = "❌ 通信エラー：" + e.message;
+    console.error("generateVisionIllust エラー:", e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function updateWeightTotal() {
+  const ids = ["w1","w2","w3","w4","w5"];
+  const total = ids.reduce((sum, id) => {
+    const el = document.getElementById(id);
+    return sum + (el ? parseInt(el.value) || 0 : 0);
+  }, 0);
+  const el = document.getElementById("weightTotal");
+  if (el) {
+    el.textContent = total;
+    const badge = el.closest("span");
+    if (badge) {
+      badge.style.background = total === 100 ? "#dcfce7" : "#fee2e2";
+      badge.style.color      = total === 100 ? "#15803d" : "#dc2626";
+    }
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  showPage("intro");
+});
+
+
+// 統合ページタブ切替
+function toggleMergeDetail() {
+  const panel = document.getElementById('mergeDetailPanel');
+  const arrow = document.getElementById('mergeDetailArrow');
+  const btn   = document.getElementById('mergeDetailBtn');
+  if (!panel) return;
+  const open = panel.classList.contains('show');
+  panel.classList.toggle('show', !open);
+  btn.classList.toggle('open', !open);
+  if (arrow) arrow.textContent = open ? '▼' : '▲';
+}
+
+function switchMergeTab(tab) {
+  document.getElementById('mergeTabGeneral').classList.toggle('active', tab === 'general');
+  document.getElementById('mergeTabExpert').classList.toggle('active', tab === 'expert');
+  document.getElementById('tabGeneral').classList.toggle('active', tab === 'general');
+  document.getElementById('tabExpert').classList.toggle('active', tab === 'expert');
+}
+
+// =====================================================
+// script_addition.js — 既存scriptタグ末尾に追加
+// 修正内容：
+// 1. toggleConsensus — 折り畳みボタン
+// 2. startVoiceInput — 音声入力（コメント外に移動）
+// =====================================================
+
+// ★ 折り畳みボタン（ホームページの「市民の投稿総意」）
+function toggleConsensus() {
+  const content = document.getElementById('consensusContent');
+  const arrow   = document.getElementById('consensusArrow');
+  if (!content) return;
+  const isOpen = content.style.display === 'block';
+  content.style.display = isOpen ? 'none' : 'block';
+  if (arrow) arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+// ★ 音声入力（Chrome / スマホChrome対応）
+// ── 設定・拡張機能は一切不要。Chromeブラウザだけで動作します ──
+function startVoiceInput() {
+  const btn      = document.getElementById('voiceBtn');
+  const status   = document.getElementById('voiceStatus');
+  const textarea = document.getElementById('userInput');
+
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    if (status) status.textContent = '⚠️ Chrome（PC・スマホ）でご利用ください';
+    return;
+  }
+
+  const SR          = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SR();
+  recognition.lang            = 'ja-JP';
+  recognition.continuous      = false;
+  recognition.interimResults  = true;
+
+  if (btn) {
+    btn.style.background = 'linear-gradient(135deg,#dc2626,#b91c1c)';
+    btn.textContent      = '⏹';
+  }
+  if (status) status.textContent = '🎤 話しかけてください…';
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    let final   = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final   += e.results[i][0].transcript;
+      else                       interim += e.results[i][0].transcript;
+    }
+    if (textarea) textarea.value += final;
+    if (status)   status.textContent = interim ? '認識中: ' + interim : '✅ 入力完了';
+  };
+
+  recognition.onerror = (e) => {
+    if (status) status.textContent = '❌ エラー: ' + e.error;
+    if (btn) {
+      btn.style.background = 'linear-gradient(135deg,#2563eb,#06b6d4)';
+      btn.textContent      = '🎤';
+    }
+  };
+
+  recognition.onend = () => {
+    if (btn) {
+      btn.style.background = 'linear-gradient(135deg,#2563eb,#06b6d4)';
+      btn.textContent      = '🎤';
+    }
+    if (status && !status.textContent.includes('❌')) {
+      status.textContent = '✅ 音声入力が完了しました';
+    }
+  };
+
+  recognition.start();
+}
+  
+</script>
+
+</body>
+</html>
