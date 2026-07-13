@@ -9,7 +9,7 @@
 // =====================================================================
 
 // ★ GASを再デプロイしたら、新しいURLに必ず書き換えてください
-const GAS_URL = "https://script.google.com/macros/s/AKfycbxH4jE2lWyxAry1wi6i7bKuCID5CFZC2NakcFXUJOlNTJA8e3vAcHHXSMhvbBvdIwE2/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwVcoenc15YkxFGDeAgS19TpJIB_F4-y-I1LoFPijLNByEBXNsxxK_sSkaTXRfaMkcVJA/exec";
 
 const OTHER_LABEL = "その他";
 
